@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="icon" type="image/png" sizes="32x32" href="logo/sceau-32.png">
+<link rel="apple-touch-icon" href="logo/sceau-180.png">
+<link rel="manifest" href="manifest.json">
+<title>Sceau · Emboss stamp studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Sans+Thai:wght@300;400;500&family=IBM+Plex+Mono:wght@400&family=Noto+Serif+Thai:wght@400;500&amp;family=Cinzel:wght@500&amp;family=Pinyon+Script&amp;family=Trirong:wght@500&amp;family=Charmonman:wght@700&amp;family=Prompt:wght@400&amp;family=Montserrat:wght@500&amp;family=Josefin+Sans:wght@500&amp;family=Kanit:wght@400&amp;family=Noto+Sans+Thai:wght@500&display=swap">
+<style>html,body{margin:0;height:100%}a{color:#8A6A3B}a:hover{color:#5E4826}input[type=range]{height:18px}</style>
+</helmet>
+<div style="position:absolute;inset:0;display:grid;grid-template-columns:{{ cols }};grid-template-rows:{{ rows }};font-family:'IBM Plex Sans Thai',sans-serif;color:{{ th.ink }};background:{{ th.bg }};overflow:hidden">
+
+  <div style="position:relative;min-width:0;min-height:0;background:{{ th.stage }}">
+    <div ref="{{ viewRef }}" style="position:absolute;inset:0"></div>
+    <div style="position:absolute;top:{{ pad }};left:{{ pad }};display:flex;flex-direction:column;gap:2px;pointer-events:none">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:34px;height:34px;flex:none;border-radius:50%;background:#E2DAC8;display:flex;align-items:center;justify-content:center;box-shadow:inset 1.2px 1.2px 2px rgba(80,60,30,.38),inset -1px -1px 0 rgba(255,255,255,.9)"><span style="font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:500;font-size:24px;line-height:1;color:#7A6E58;margin-top:-3px">S</span></div>
+        <div style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:30px;line-height:1;letter-spacing:.01em">Sceau</div>
+      </div>
+      <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:{{ th.muted }}">{{ t.sub }}</div>
+      <sc-if value="{{ isDesktop }}" hint-placeholder-val="{{ true }}">
+        <div style="margin-top:10px;font:400 11px/1.6 'IBM Plex Mono',monospace;color:{{ th.muted }}">{{ specLine }}</div>
+      </sc-if>
+    </div>
+    <div style="position:absolute;top:{{ pad }};right:{{ pad }};display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;max-width:calc(100% - 150px)">
+    <button onClick="{{ openOrders }}" style="border:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};cursor:pointer;padding:6px 12px;border-radius:999px;font:inherit;font-size:12px">{{ ordersBtn }}</button>
+    <button onClick="{{ openGuide }}" style="border:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};cursor:pointer;padding:6px 12px;border-radius:999px;font:inherit;font-size:12px">{{ t.guideBtn }}</button>
+    <div style="display:flex;padding:3px;border-radius:999px;background:{{ th.well }}">
+      <sc-for list="{{ langOpts }}" as="o" hint-placeholder-count="2">
+        <button onClick="{{ o.on }}" style="border:0;cursor:pointer;padding:6px 12px;border-radius:999px;font:500 11px/1 'IBM Plex Mono',monospace;letter-spacing:.08em;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }}">{{ o.label }}</button>
+      </sc-for>
+    </div>
+    </div>
+    <div style="position:absolute;left:50%;bottom:{{ pad }};transform:translateX(-50%);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:220px;max-width:calc(100% - 32px);padding:3px;border-radius:999px;background:{{ th.well }}">
+      <sc-for list="{{ viewOpts }}" as="o" hint-placeholder-count="2">
+        <button onClick="{{ o.on }}" style="border:0;cursor:pointer;padding:9px 0;border-radius:999px;font:inherit;font-size:13px;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }};transition:all .2s">{{ o.label }}</button>
+      </sc-for>
+    </div>
+    <sc-if value="{{ isDesktop }}" hint-placeholder-val="{{ true }}">
+    </sc-if>
+    <sc-if value="{{ showDrag }}" hint-placeholder-val="{{ true }}">
+      <div style="position:absolute;right:{{ pad }};bottom:{{ pad }};font-size:11px;color:{{ th.muted }};pointer-events:none">{{ t.drag }}</div>
+    </sc-if>
+  </div>
+
+  <div style="display:flex;flex-direction:column;min-height:0;background:{{ th.panel }};border-left:{{ borderL }};border-top:{{ borderT }}">
+    <div style="flex:1;overflow-y:auto;overflow-x:hidden">
+
+      <div style="padding:{{ secPad }};border-bottom:1px solid {{ th.line }};display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px">
+          <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:{{ th.muted }}">{{ t.artwork }}</div>
+          <div style="font:400 11px 'IBM Plex Mono',monospace;color:{{ th.muted }}">.jpg · .png · .svg · .dwg · .stl</div>
+        </div>
+        <input ref="{{ fileRef }}" type="file" accept=".jpg,.jpeg,.png,.svg,.dwg,.stl" onChange="{{ pickFile }}" style="display:none">
+        <div onClick="{{ openFile }}" onDragOver="{{ dragOver }}" onDragLeave="{{ dragLeave }}" onDrop="{{ drop }}" style="cursor:pointer;border:1px dashed {{ dropBorder }};border-radius:12px;padding:18px 16px;text-align:center;font-size:13px;color:{{ th.muted }};background:{{ dropBg }};transition:all .2s;display:flex;flex-direction:column;gap:6px;align-items:center"><span>{{ t.upload }}</span><span style="font-size:11px">{{ t.mixHint }}</span></div>
+        <sc-if value="{{ hasFile }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px">
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ fileName }}</div>
+            <button onClick="{{ clearFile }}" style="border:0;background:none;cursor:pointer;font:inherit;font-size:12px;color:{{ th.accent }};padding:4px 0">{{ t.remove }}</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ showText }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="font-size:12px;color:{{ th.muted }}">{{ t.orText }}</div>
+            <sc-for list="{{ lineRows }}" as="ln" hint-placeholder-count="1">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span onClick="{{ ln.focus }}" style="width:20px;height:20px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;font:400 10px 'IBM Plex Mono',monospace;background:{{ ln.numBg }};color:{{ ln.numFg }}">{{ ln.num }}</span>
+                <input value="{{ ln.text }}" onChange="{{ ln.set }}" onFocus="{{ ln.focus }}" maxLength="20" style="flex:1;min-width:0;border:0;border-bottom:1px solid {{ ln.border }};background:transparent;color:{{ th.ink }};font-family:{{ ln.css }};font-weight:{{ ln.w }};font-size:20px;padding:4px 0;outline:none">
+                <sc-if value="{{ ln.canDel }}" hint-placeholder-val="{{ false }}">
+                  <button onClick="{{ ln.del }}" title="{{ t.delLine }}" style="width:26px;height:26px;flex:none;border:0;border-radius:50%;background:transparent;color:{{ th.muted }};cursor:pointer;font:inherit;font-size:16px;line-height:1">×</button>
+                </sc-if>
+              </div>
+            </sc-for>
+            <sc-if value="{{ canAddLine }}" hint-placeholder-val="{{ true }}">
+              <button onClick="{{ addLine }}" style="align-self:flex-start;margin-left:30px;border:0;background:transparent;cursor:pointer;padding:4px 0;font:inherit;font-size:12px;color:{{ th.accent }}">+ {{ t.addLine }}</button>
+            </sc-if>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <div style="font-size:12px;color:{{ th.muted }};white-space:nowrap">{{ t.frame }}</div>
+            <div style="flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;border-radius:999px;background:{{ th.well }}">
+              <sc-for list="{{ frameOpts }}" as="o" hint-placeholder-count="5">
+                <button onClick="{{ o.on }}" style="border:0;cursor:pointer;padding:7px 0;border-radius:999px;font:inherit;font-size:11px;white-space:nowrap;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }};transition:all .2s">{{ o.label }}</button>
+              </sc-for>
+              </div>
+              </div>
+          <div style="display:flex;flex-direction:column;gap:14px;padding:12px 10px;border-radius:12px;border:1px solid {{ th.line }}">
+            <div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:{{ th.muted }}">{{ lineTitle }}</div>
+          <div style="display:flex;align-items:flex-start;gap:12px">
+            <div style="font-size:12px;color:{{ th.muted }};white-space:nowrap;padding-top:8px">{{ t.font }}</div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+             <sc-for list="{{ fontGroups }}" as="fg" hint-placeholder-count="3">
+              <div style="display:flex;flex-direction:column;gap:4px">
+              <div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:{{ th.muted }}">{{ fg.label }}</div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px">
+              <sc-for list="{{ fg.items }}" as="o" hint-placeholder-count="3">
+                <button onClick="{{ o.on }}" style="cursor:pointer;padding:8px 4px;border-radius:10px;border:1px solid {{ o.border }};background:{{ o.bg }};color:{{ o.fg }};font-family:{{ o.css }};font-weight:{{ o.w }};font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:all .2s">{{ o.label }}</button>
+              </sc-for>
+              </div>
+              </div>
+             </sc-for>
+            </div>
+          </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:12px;color:{{ th.muted }}">
+              <span style="white-space:nowrap">{{ t.tSize }}</span>
+              <input type="number" min="0.5" max="100" step="0.1" value="{{ lnH }}" placeholder="{{ lnHPh }}" onChange="{{ setLnH }}" style="width:56px;border:0;border-bottom:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};font:400 14px 'IBM Plex Mono',monospace;padding:4px 0;outline:none;text-align:center">
+              <span>×</span>
+              <input type="number" min="0.5" max="120" step="0.1" value="{{ lnW }}" placeholder="{{ lnWPh }}" onChange="{{ setLnW }}" style="width:56px;border:0;border-bottom:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};font:400 14px 'IBM Plex Mono',monospace;padding:4px 0;outline:none;text-align:center">
+              <span>mm</span>
+              <button onClick="{{ lnAuto }}" style="margin-left:auto;cursor:pointer;padding:5px 12px;border-radius:999px;border:1px solid {{ th.line }};background:{{ tAutoBg }};color:{{ tAutoFg }};font:inherit;font-size:11px">{{ t.tAuto }}</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;font-size:12px;color:{{ th.muted }}">
+              <span style="white-space:nowrap">{{ t.track }}</span>
+              <input type="range" min="-0.5" max="3" step="0.05" value="{{ lnTrack }}" onChange="{{ setLnTrack }}" style="flex:1;min-width:0;accent-color:{{ th.ink }}">
+              <span style="width:58px;text-align:right;font:400 12px 'IBM Plex Mono',monospace;color:{{ th.ink }}">{{ lnTrackStr }}</span>
+            </div>
+            <div style="font:400 11px/1.5 'IBM Plex Mono',monospace;color:{{ th.muted }}">{{ tSizeInfo }}</div>
+          </div>
+
+        </sc-if>
+        <sc-if value="{{ notice }}" hint-placeholder-val="{{ false }}">
+          <div style="font-size:12px;line-height:1.6;color:{{ th.accent }}">{{ t.greyFound }}</div>
+        </sc-if>
+        <sc-if value="{{ hasDwg }}" hint-placeholder-val="{{ false }}">
+          <div style="font-size:12px;line-height:1.6;color:{{ th.muted }}">{{ dwgMsg }}</div>
+        </sc-if>
+      </div>
+
+      <div style="padding:{{ secPad }};border-bottom:1px solid {{ th.line }};display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:{{ th.muted }}">{{ t.shape }}</div>
+        </div>
+        <div style="display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;border-radius:999px;background:{{ th.well }}">
+          <sc-for list="{{ shapeOpts }}" as="o" hint-placeholder-count="3">
+            <button onClick="{{ o.on }}" style="border:0;cursor:pointer;padding:9px 0;border-radius:999px;font:inherit;font-size:13px;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }};transition:all .2s">{{ o.label }}</button>
+          </sc-for>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:12px;color:{{ th.muted }}">
+          <span>{{ t.w }}</span>
+          <input type="number" min="10" max="120" step="0.5" value="{{ W }}" onChange="{{ setW }}" style="width:64px;border:0;border-bottom:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};font:400 14px 'IBM Plex Mono',monospace;padding:4px 0;outline:none;text-align:right">
+          <button onClick="{{ toggleLock }}" title="{{ lockTitle }}" style="width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid {{ th.line }};background:transparent;cursor:pointer;color:{{ lockColor }};padding:0">
+            <sc-if value="{{ lockOn }}" hint-placeholder-val="{{ true }}">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2.5" y="6" width="9" height="6.5" rx="1.2"></rect><path d="M4.5 6V4.2a2.5 2.5 0 0 1 5 0V6"></path></svg>
+            </sc-if>
+            <sc-if value="{{ lockOff }}" hint-placeholder-val="{{ false }}">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2.5" y="6" width="9" height="6.5" rx="1.2"></rect><path d="M4.5 6V4.2a2.5 2.5 0 0 1 4.9-.7"></path></svg>
+            </sc-if>
+          </button>
+          <span>{{ t.h }}</span>
+          <input type="number" min="10" max="120" step="0.5" value="{{ H }}" onChange="{{ setH }}" style="width:64px;border:0;border-bottom:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};font:400 14px 'IBM Plex Mono',monospace;padding:4px 0;outline:none;text-align:right">
+          <span>mm</span>
+        </div>
+        <sc-if value="{{ isAuto }}" hint-placeholder-val="{{ false }}">
+          <div style="font-size:12px;line-height:1.6;color:{{ th.muted }}">{{ t.autoHint }}</div>
+        </sc-if>
+      </div>
+
+      <div style="padding:{{ secPad }};border-bottom:1px solid {{ th.line }};display:flex;flex-direction:column;gap:14px">
+        <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:{{ th.muted }}">{{ t.mode }}</div>
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <sc-for list="{{ modeList }}" as="o" hint-placeholder-count="5">
+            <button onClick="{{ o.on }}" style="display:flex;flex-direction:column;gap:4px;text-align:left;border:0;background:transparent;padding:7px 0;cursor:pointer;font:inherit;color:{{ o.fg }}">
+              <span style="display:flex;align-items:center;gap:12px;font-size:13px"><span style="width:12px;height:12px;flex:none;box-sizing:border-box;border-radius:50%;border:1px solid {{ o.ring }};box-shadow:inset 0 0 0 {{ o.dot }} {{ th.panel }};background:{{ o.fill }}"></span>{{ o.label }}</span>
+              <sc-if value="{{ o.sel }}" hint-placeholder-val="{{ false }}">
+                <span style="padding-left:24px;font-size:12px;line-height:1.65;color:{{ th.muted }};text-wrap:pretty">{{ o.hint }}</span>
+              </sc-if>
+
+              <sc-if value="{{ o.hingeSel }}" hint-placeholder-val="{{ false }}">
+                <span onClick="{{ stop }}" style="padding-left:24px;display:flex;flex-direction:column;gap:6px;cursor:default">
+                  <span style="font-size:11px;color:{{ th.muted }}">{{ t.hingeAt }}</span>
+                  <span style="display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;border-radius:999px;background:{{ th.well }}">
+                    <sc-for list="{{ sideOpts }}" as="q" hint-placeholder-count="4">
+                      <span onClick="{{ q.on }}" style="text-align:center;cursor:pointer;padding:6px 0;border-radius:999px;font-size:11px;white-space:nowrap;background:{{ q.bg }};color:{{ q.fg }};box-shadow:{{ q.sh }};transition:all .2s">{{ q.label }}</span>
+                    </sc-for>
+                  </span>
+                </span>
+              </sc-if>
+              <sc-if value="{{ o.cornerSel }}" hint-placeholder-val="{{ false }}">
+                <span onClick="{{ stop }}" style="padding-left:24px;display:flex;flex-direction:column;gap:6px;cursor:default">
+                  <span style="font-size:11px;color:{{ th.muted }}">{{ t.cornerAt }}</span>
+                  <span style="display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;border-radius:999px;background:{{ th.well }}">
+                    <sc-for list="{{ cornerOpts }}" as="q" hint-placeholder-count="4">
+                      <span onClick="{{ q.on }}" style="text-align:center;cursor:pointer;padding:6px 0;border-radius:999px;font-size:11px;white-space:nowrap;background:{{ q.bg }};color:{{ q.fg }};box-shadow:{{ q.sh }};transition:all .2s">{{ q.label }}</span>
+                    </sc-for>
+                  </span>
+                </span>
+              </sc-if>
+              <sc-if value="{{ o.magSel }}" hint-placeholder-val="{{ false }}">
+                <span onClick="{{ stop }}" style="padding-left:24px;display:flex;align-items:center;gap:8px;font-size:12px;color:{{ th.muted }};cursor:default">
+                  <span>{{ t.magSize }}</span>
+                  <span>{{ t.magDia }}</span>
+                  <input type="number" min="2" max="15" step="0.5" value="{{ magD }}" onChange="{{ setMagD }}" style="width:48px;border:0;border-bottom:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};font:400 13px 'IBM Plex Mono',monospace;padding:2px 0;outline:none;text-align:right">
+                  <span>×</span>
+                  <input type="number" min="0.5" max="4.5" step="0.5" value="{{ magT }}" onChange="{{ setMagT }}" style="width:48px;border:0;border-bottom:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};font:400 13px 'IBM Plex Mono',monospace;padding:2px 0;outline:none;text-align:right">
+                  <span>{{ t.magThk }} mm</span>
+                </span>
+                <span style="padding-left:24px;font-size:11px;color:{{ th.muted }}">{{ t.magMax }}</span>
+              </sc-if>
+            </button>
+          </sc-for>
+        </div>
+        <div style="font-size:11px;line-height:1.6;color:{{ th.muted }};padding-top:10px;border-top:1px solid {{ th.line }};text-wrap:pretty">{{ t.printNote }}</div>
+      </div>
+
+      <div style="padding:{{ secPad }};border-bottom:1px solid {{ th.line }};display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:{{ th.muted }}">{{ t.relief }}</div>
+          <div style="display:flex;align-items:baseline;gap:6px;font-size:12px;color:{{ th.muted }}">
+            <input type="number" min="0.2" max="3" step="0.05" value="{{ depthIn }}" onChange="{{ setDepthIn }}" style="width:60px;border:0;border-bottom:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};font:400 14px 'IBM Plex Mono',monospace;padding:2px 0;outline:none;text-align:right">
+            <span>mm</span>
+          </div>
+        </div>
+        <div style="display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;border-radius:999px;background:{{ th.well }}">
+          <sc-for list="{{ reliefOpts }}" as="o" hint-placeholder-count="2">
+            <button onClick="{{ o.on }}" style="border:0;cursor:pointer;padding:9px 0;border-radius:999px;font:inherit;font-size:13px;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }};transition:all .2s">{{ o.label }}</button>
+          </sc-for>
+        </div>
+        <div style="font-size:12px;line-height:1.6;color:{{ th.muted }}">{{ reliefHint }}</div>
+        <sc-if value="{{ isMixed }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;justify-content:center;padding:10px;border-radius:12px;border:1px solid {{ th.line }};background:{{ th.panel }}">
+              <canvas ref="{{ previewRef }}" onClick="{{ pickPrev }}" style="display:block;max-width:100%;max-height:180px;cursor:pointer"></canvas>
+            </div>
+            <div style="font-size:11px;color:{{ th.muted }}">{{ t.toneHint }}</div>
+            <sc-for list="{{ toneRows }}" as="tr" hint-placeholder-count="2">
+              <div style="display:flex;align-items:center;gap:10px;padding:6px 8px;margin:0 -8px;border-radius:10px;background:{{ tr.rowBg }}">
+                <span onClick="{{ tr.select }}" style="width:18px;height:18px;flex:none;border-radius:50%;border:1px solid {{ th.line }};background:{{ tr.hex }};cursor:pointer"></span>
+                <span onClick="{{ tr.select }}" style="width:44px;flex:none;font-size:12px;cursor:pointer">{{ tr.name }}</span>
+                <div style="flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;border-radius:999px;background:{{ th.well }}">
+                  <sc-for list="{{ tr.opts }}" as="q" hint-placeholder-count="3">
+                    <button onClick="{{ q.on }}" style="border:0;cursor:pointer;padding:6px 0;border-radius:999px;font:inherit;font-size:11px;white-space:nowrap;background:{{ q.bg }};color:{{ q.fg }};box-shadow:{{ q.sh }};transition:all .2s">{{ q.label }}</button>
+                  </sc-for>
+                </div>
+                <input type="number" min="0.1" max="3" step="0.05" value="{{ tr.d }}" disabled="{{ tr.off }}" onChange="{{ tr.setD }}" style="width:48px;flex:none;border:0;border-bottom:1px solid {{ th.line }};background:transparent;color:{{ tr.dFg }};font:400 13px 'IBM Plex Mono',monospace;padding:2px 0;outline:none;text-align:right">
+                <span style="font-size:11px;color:{{ th.muted }}">mm</span>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{ hasStroke }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;gap:10px;align-items:flex-start;font-size:12px;line-height:1.6">
+            <span style="width:8px;height:8px;flex:none;margin-top:6px;border-radius:50%;background:{{ strokeDot }}"></span>
+            <div style="display:flex;flex-direction:column"><span>{{ strokeLine }}</span><span style="color:{{ th.muted }};text-wrap:pretty">{{ strokeSub }}</span></div>
+          </div>
+        </sc-if>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:{{ th.well }}">
+          <div style="display:flex;flex-direction:column;gap:2px;font-size:12px;line-height:1.5">
+            <span>{{ recLine }}</span>
+            <span style="color:{{ recColor }}">{{ recSub }}</span>
+          </div>
+          <sc-if value="{{ recOff }}" hint-placeholder-val="{{ false }}">
+            <button onClick="{{ useRec }}" style="flex:none;border:1px solid {{ th.line }};background:{{ th.panel }};color:{{ th.ink }};border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;cursor:pointer">{{ t.useRec }}</button>
+          </sc-if>
+        </div>
+        <input type="range" min="0.2" max="3" step="0.05" value="{{ depth }}" onChange="{{ setDepth }}" style="width:100%;margin:0;accent-color:{{ th.accent }}">
+      </div>
+
+      <div style="padding:{{ secPad }};border-bottom:1px solid {{ th.line }};display:flex;flex-direction:column;gap:14px">
+        <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:{{ th.muted }}">{{ t.profile }}</div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+          <sc-for list="{{ profileOpts }}" as="o" hint-placeholder-count="3">
+            <button onClick="{{ o.on }}" style="cursor:{{ o.cur }};opacity:{{ o.op }};display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px 12px;border-radius:12px;border:1px solid {{ o.border }};background:{{ o.bg }};color:{{ o.fg }};font:inherit;font-size:12px;transition:all .2s">
+              <svg width="44" height="24" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{ o.d }}"></path></svg>
+              <span>{{ o.label }}</span>
+            </button>
+          </sc-for>
+        </div>
+        <sc-if value="{{ serifLock }}" hint-placeholder-val="{{ false }}">
+          <div style="font-size:12px;line-height:1.6;color:{{ th.muted }};text-wrap:pretty">{{ serifNote }}</div>
+        </sc-if>
+      </div>
+
+      <div style="padding:{{ secPad }};border-bottom:1px solid {{ th.line }};display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:{{ th.muted }}">{{ t.paper }}</div>
+          <div style="font:400 12px 'IBM Plex Mono',monospace">{{ paperStr }}</div>
+        </div>
+        <input type="range" min="0.1" max="0.5" step="0.01" value="{{ paper }}" onChange="{{ setPaper }}" style="width:100%;margin:0;accent-color:{{ th.accent }}">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:{{ th.muted }}">
+          <span>{{ t.thin }}</span><span>{{ t.thick }}</span>
+        </div>
+      </div>
+
+      <div style="padding:{{ secPad }};display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:{{ th.muted }}">{{ t.base }}</div>
+          <button onClick="{{ toggleMark }}" style="display:flex;align-items:center;gap:8px;border:0;background:transparent;cursor:pointer;padding:0;font:inherit;font-size:12px;color:{{ th.ink }}">
+            <span>{{ markLabel }}</span>
+            <span style="width:34px;height:20px;border-radius:999px;background:{{ markTrack }};position:relative;transition:background .2s"><span style="position:absolute;top:2px;left:{{ markKnob }};width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .2s"></span></span>
+          </button>
+        </div>
+        <div style="font-size:12px">{{ baseName }}</div>
+        <div style="display:flex;gap:14px">
+          <sc-for list="{{ baseOpts }}" as="o" hint-placeholder-count="4">
+            <button onClick="{{ o.on }}" title="{{ o.label }}" style="width:32px;height:32px;border-radius:50%;border:0;cursor:pointer;background:{{ o.hex }};box-shadow:{{ o.ring }};transition:box-shadow .2s"></button>
+          </sc-for>
+        </div>
+        <div style="font-size:12px;line-height:1.65;color:{{ th.muted }};text-wrap:pretty">{{ t.baseHint }}</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:{{ footPad }};border-top:1px solid {{ th.line }}">
+      <label style="grid-column:1 / -1;display:flex;align-items:center;gap:8px;font-size:12px;color:{{ th.muted }}">
+        <span style="white-space:nowrap">{{ fnLabel }}</span>
+        <span style="font:400 12px 'IBM Plex Mono',monospace;white-space:nowrap">{{ fnDate }}_</span>
+        <input value="{{ fileBase }}" onChange="{{ setFileBase }}" placeholder="{{ fnPh }}" style="flex:1;min-width:0;border:0;border-bottom:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};font:400 12px 'IBM Plex Mono',monospace;padding:4px 0;outline:none">
+        <span style="font:400 12px 'IBM Plex Mono',monospace">.stl</span>
+      </label>
+      <button onClick="{{ exportStl }}" style="height:48px;border-radius:999px;border:1px solid {{ th.ink }};background:transparent;color:{{ th.ink }};font:inherit;font-size:14px;cursor:pointer" style-hover="background:{{ th.well }}">{{ t.stl }}</button>
+      <button onClick="{{ openOrder }}" style="height:48px;border-radius:999px;border:0;background:{{ th.ink }};color:{{ th.panel }};font:inherit;font-size:14px;cursor:pointer" style-hover="opacity:.88">{{ t.order }}</button>
+    </div>
+  </div>
+
+  <sc-if value="{{ guide }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closeGuide }}" style="position:absolute;inset:0;background:rgba(20,19,18,.42);display:flex;align-items:center;justify-content:center;padding:20px;z-index:6">
+      <div onClick="{{ stop }}" style="width:100%;max-width:440px;max-height:100%;overflow:auto;background:{{ th.panel }};color:{{ th.ink }};border-radius:18px;padding:28px;display:flex;flex-direction:column;gap:18px;box-shadow:0 30px 80px rgba(0,0,0,.25)">
+        <div style="font-family:'Cormorant Garamond','Noto Serif Thai',serif;font-size:28px;line-height:1.15">{{ t.guideTitle }}</div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <sc-for list="{{ guideSteps }}" as="g" hint-placeholder-count="5">
+            <div style="display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start">
+              <span style="width:24px;height:24px;border-radius:50%;border:1px solid {{ th.ink }};display:flex;align-items:center;justify-content:center;font:400 11px 'IBM Plex Mono',monospace">{{ g.n }}</span>
+              <div style="display:flex;flex-direction:column;gap:2px">
+                <span style="font-size:14px">{{ g.title }}</span>
+                <span style="font-size:12px;line-height:1.6;color:{{ th.muted }};text-wrap:pretty">{{ g.body }}</span>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+        <button onClick="{{ closeGuide }}" style="height:46px;border-radius:999px;border:0;background:{{ th.ink }};color:{{ th.panel }};font:inherit;font-size:14px;cursor:pointer">{{ t.guideOk }}</button>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ order }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closeOrder }}" style="position:absolute;inset:0;background:rgba(20,19,18,.42);display:flex;align-items:center;justify-content:center;padding:20px;z-index:5">
+      <div onClick="{{ stop }}" style="width:100%;max-width:460px;max-height:100%;overflow:auto;box-sizing:border-box;background:{{ th.panel }};color:{{ th.ink }};border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:18px;box-shadow:0 30px 80px rgba(0,0,0,.25)">
+        <div style="font-family:'Cormorant Garamond','Noto Serif Thai',serif;font-size:28px;line-height:1.15">{{ orderTitle }}</div>
+        <sc-if value="{{ notDone }}" hint-placeholder-val="{{ true }}">
+          <div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start">
+            <div style="width:96px;height:96px;border-radius:10px;background:{{ th.stage }} center / cover no-repeat;background-image:{{ draftBg }}"></div>
+            <div style="display:flex;flex-direction:column">
+              <sc-for list="{{ specRows }}" as="r" hint-placeholder-count="6">
+                <div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid {{ th.line }};font-size:12px">
+                  <span style="color:{{ th.muted }};white-space:nowrap">{{ r.k }}</span><span style="text-align:right">{{ r.v }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px">
+            <label style="display:flex;flex-direction:column;gap:2px;grid-column:1 / -1"><span style="font-size:11px;color:{{ th.muted }}">{{ ot.customer }}</span><input value="{{ draft.customer }}" onChange="{{ dSet.customer }}" style="width:100%;box-sizing:border-box;border:0;border-bottom:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};font:inherit;font-size:14px;padding:6px 0;outline:none"></label>
+            <label style="display:flex;flex-direction:column;gap:2px"><span style="font-size:11px;color:{{ th.muted }}">{{ ot.contact }}</span><input value="{{ draft.contact }}" onChange="{{ dSet.contact }}" placeholder="{{ ot.contactPh }}" style="width:100%;box-sizing:border-box;border:0;border-bottom:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};font:inherit;font-size:14px;padding:6px 0;outline:none"></label>
+            <label style="display:flex;flex-direction:column;gap:2px"><span style="font-size:11px;color:{{ th.muted }}">{{ ot.due }}</span><input type="date" value="{{ draft.due }}" onChange="{{ dSet.due }}" style="width:100%;box-sizing:border-box;border:0;border-bottom:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};font:inherit;font-size:14px;padding:6px 0;outline:none"></label>
+            <label style="display:flex;flex-direction:column;gap:2px"><span style="font-size:11px;color:{{ th.muted }}">{{ ot.price }}</span><input type="number" min="0" value="{{ draft.price }}" onChange="{{ dSet.price }}" style="width:100%;box-sizing:border-box;border:0;border-bottom:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};font:inherit;font-size:14px;padding:6px 0;outline:none;font-family:'IBM Plex Mono',monospace"></label>
+            <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:11px;color:{{ th.muted }}">{{ t.qty }}</span>
+              <div style="display:flex;align-items:center;gap:4px;padding:3px;border-radius:999px;background:{{ th.well }};align-self:flex-start">
+                <button onClick="{{ qtyDown }}" style="width:30px;height:30px;border-radius:50%;border:0;background:{{ th.panel }};color:{{ th.ink }};cursor:pointer;font-size:16px">−</button>
+                <span style="min-width:32px;text-align:center;font:400 14px 'IBM Plex Mono',monospace">{{ qty }}</span>
+                <button onClick="{{ qtyUp }}" style="width:30px;height:30px;border-radius:50%;border:0;background:{{ th.panel }};color:{{ th.ink }};cursor:pointer;font-size:16px">+</button>
+              </div>
+            </div>
+            <label style="display:flex;flex-direction:column;gap:2px;grid-column:1 / -1"><span style="font-size:11px;color:{{ th.muted }}">{{ ot.note }}</span><textarea value="{{ draft.note }}" onChange="{{ dSet.note }}" rows="2" placeholder="{{ ot.notePh }}" style="width:100%;box-sizing:border-box;border:0;border-bottom:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};font:inherit;font-size:14px;padding:6px 0;outline:none;resize:vertical"></textarea></label>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <button onClick="{{ closeOrder }}" style="height:46px;border-radius:999px;border:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};font:inherit;font-size:14px;cursor:pointer">{{ t.cancel }}</button>
+            <button onClick="{{ confirmOrder }}" style="height:46px;border-radius:999px;border:0;background:{{ th.ink }};color:{{ th.panel }};font:inherit;font-size:14px;cursor:pointer">{{ saveLabel }}</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+          <div style="font-size:14px;line-height:1.7;color:{{ th.muted }}">{{ doneMsg }}</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <button onClick="{{ closeOrder }}" style="height:46px;border-radius:999px;border:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};font:inherit;font-size:14px;cursor:pointer">{{ t.close }}</button>
+            <button onClick="{{ openOrders }}" style="height:46px;border-radius:999px;border:0;background:{{ th.ink }};color:{{ th.panel }};font:inherit;font-size:14px;cursor:pointer">{{ ot.viewList }}</button>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ ordersOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;z-index:7;background:{{ th.bg }};color:{{ th.ink }};display:flex;flex-direction:column">
+      <div style="display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid {{ th.line }};flex-wrap:wrap">
+        <div style="font-family:'Cormorant Garamond','Noto Serif Thai',serif;font-size:26px;line-height:1">{{ ot.listTitle }}</div>
+        <div style="font:400 11px 'IBM Plex Mono',monospace;color:{{ th.muted }}">{{ ordSummary }}</div>
+        <div style="flex:1"></div>
+        <sc-if value="{{ isMember }}" hint-placeholder-val="{{ false }}">
+          <sc-if value="{{ isAdmin }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;padding:3px;border-radius:999px;background:{{ th.well }}">
+              <sc-for list="{{ ordTabs }}" as="q" hint-placeholder-count="2"><button onClick="{{ q.on }}" style="border:0;cursor:pointer;padding:6px 12px;border-radius:999px;font:inherit;font-size:12px;background:{{ q.bg }};color:{{ q.fg }};box-shadow:{{ q.sh }}">{{ q.label }}</button></sc-for>
+            </div>
+          </sc-if>
+          <button onClick="{{ exportCsv }}" style="border:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};cursor:pointer;padding:6px 12px;border-radius:999px;font:inherit;font-size:12px">{{ ot.csv }}</button>
+        </sc-if>
+        <sc-if value="{{ hasUser }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:{{ th.muted }}">
+            <span>{{ userLine }}</span>
+            <button onClick="{{ signOut }}" style="border:0;background:transparent;color:{{ th.accent }};cursor:pointer;padding:4px;font:inherit;font-size:12px">{{ ot.signOut }}</button>
+          </div>
+        </sc-if>
+        <button onClick="{{ closeOrders }}" style="border:0;background:{{ th.ink }};color:{{ th.panel }};cursor:pointer;padding:7px 14px;border-radius:999px;font:inherit;font-size:12px">{{ ot.back }}</button>
+      </div>
+
+      <sc-if value="{{ gateSetup }}" hint-placeholder-val="{{ false }}">
+        <div style="flex:1;min-height:0;overflow:auto;padding:24px 20px 40px">
+          <div style="max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:16px">
+            <div style="font-size:16px">{{ ot.setupTitle }}</div>
+            <div style="font-size:13px;line-height:1.7;color:{{ th.muted }}">{{ ot.setupIntro }}</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <sc-for list="{{ fbSteps }}" as="st" hint-placeholder-count="6">
+                <div style="display:grid;grid-template-columns:24px 1fr;gap:10px;font-size:13px;line-height:1.65"><span style="width:20px;height:20px;border-radius:50%;border:1px solid {{ th.ink }};display:flex;align-items:center;justify-content:center;font:400 10px 'IBM Plex Mono',monospace">{{ st.n }}</span><span>{{ st.x }}</span></div>
+              </sc-for>
+            </div>
+            <label style="display:flex;flex-direction:column;gap:4px"><span style="font-size:11px;color:{{ th.muted }}">{{ ot.ownerEmail }}</span><input value="{{ ownerIn }}" onChange="{{ setOwnerIn }}" placeholder="you@gmail.com" style="border:0;border-bottom:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};font:400 13px 'IBM Plex Mono',monospace;padding:6px 0;outline:none"></label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button onClick="{{ copyRules }}" style="border:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};cursor:pointer;padding:6px 12px;border-radius:999px;font:inherit;font-size:12px">{{ copyRulesLabel }}</button><span style="font:400 11px 'IBM Plex Mono',monospace;color:{{ th.muted }};align-self:center">{{ hostLine }}</span></div>
+            <label style="display:flex;flex-direction:column;gap:4px"><span style="font-size:11px;color:{{ th.muted }}">firebaseConfig</span><textarea value="{{ cfgIn }}" onChange="{{ setCfgIn }}" rows="7" placeholder="{{ cfgPh }}" style="border:0;border-bottom:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};font:400 13px 'IBM Plex Mono',monospace;padding:6px 0;outline:none;font-size:12px;resize:vertical;border:1px solid {{ th.line }};border-radius:10px;padding:10px"></textarea></label>
+            <sc-if value="{{ cfgErr }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:{{ th.accent }}">{{ ot.cfgBad }}</div></sc-if>
+            <button onClick="{{ saveCfg }}" style="border:0;background:{{ th.ink }};color:{{ th.panel }};cursor:pointer;padding:8px 16px;border-radius:999px;font:inherit;font-size:13px;align-self:flex-start">{{ ot.saveCfg }}</button>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ gateLogin }}" hint-placeholder-val="{{ false }}">
+        <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:24px">
+          <div style="max-width:360px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center">
+            <div style="font-family:'Cormorant Garamond','Noto Serif Thai',serif;font-style:italic;font-size:34px;line-height:1">Sceau</div>
+            <div style="font-size:13px;line-height:1.7;color:{{ th.muted }}">{{ gateMsg }}</div>
+            <sc-if value="{{ showSignIn }}" hint-placeholder-val="{{ true }}">
+              <button onClick="{{ signIn }}" style="border:0;background:{{ th.ink }};color:{{ th.panel }};cursor:pointer;padding:8px 16px;border-radius:999px;font:inherit;font-size:13px;display:flex;align-items:center;gap:10px"><span style="width:18px;height:18px;border-radius:50%;background:#fff;color:#1E1C19;display:flex;align-items:center;justify-content:center;font:600 11px sans-serif">G</span>{{ ot.signIn }}</button>
+            </sc-if>
+            <sc-if value="{{ authErr }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:{{ th.accent }}">{{ authErr }}</div></sc-if>
+            <button onClick="{{ resetCfg }}" style="border:0;background:transparent;color:{{ th.muted }};cursor:pointer;font:inherit;font-size:11px;text-decoration:underline">{{ ot.resetCfg }}</button>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ showMembers }}" hint-placeholder-val="{{ false }}">
+        <div style="flex:1;min-height:0;overflow:auto;padding:20px 20px 40px">
+          <div style="max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px">
+            <div style="font-size:13px;line-height:1.7;color:{{ th.muted }}">{{ ot.membersIntro }}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px;border-radius:14px;background:{{ th.panel }};border:1px solid {{ th.line }}">
+              <input value="{{ newEmail }}" onChange="{{ setNewEmail }}" placeholder="name@gmail.com" style="border:0;border-bottom:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};font:400 13px 'IBM Plex Mono',monospace;padding:6px 0;outline:none;flex:1;min-width:200px">
+              <div style="display:flex;padding:3px;border-radius:999px;background:{{ th.well }}">
+                <sc-for list="{{ newRoleOpts }}" as="q" hint-placeholder-count="2"><button onClick="{{ q.on }}" style="border:0;cursor:pointer;padding:6px 12px;border-radius:999px;font:inherit;font-size:12px;background:{{ q.bg }};color:{{ q.fg }};box-shadow:{{ q.sh }}">{{ q.label }}</button></sc-for>
+              </div>
+              <button onClick="{{ addMember }}" style="border:0;background:{{ th.ink }};color:{{ th.panel }};cursor:pointer;padding:8px 16px;border-radius:999px;font:inherit;font-size:13px">{{ ot.addMember }}</button>
+            </div>
+            <sc-for list="{{ memberRows }}" as="m" hint-placeholder-count="2">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 14px;border-radius:12px;background:{{ th.panel }};border:1px solid {{ th.line }}">
+                <div style="display:flex;flex-direction:column;flex:1;min-width:180px"><span style="font:400 13px 'IBM Plex Mono',monospace">{{ m.email }}</span><span style="font-size:11px;color:{{ th.muted }}">{{ m.sub }}</span></div>
+                <div style="display:flex;padding:3px;border-radius:999px;background:{{ th.well }}">
+                  <sc-for list="{{ m.roleOpts }}" as="q" hint-placeholder-count="2"><button onClick="{{ q.on }}" style="border:0;cursor:pointer;padding:5px 10px;border-radius:999px;font:inherit;font-size:11px;background:{{ q.bg }};color:{{ q.fg }};box-shadow:{{ q.sh }}">{{ q.label }}</button></sc-for>
+                </div>
+                <sc-if value="{{ m.canDel }}" hint-placeholder-val="{{ false }}"><button onClick="{{ m.del }}" style="border:0;background:transparent;color:{{ th.accent }};cursor:pointer;padding:4px;font:inherit;font-size:12px">{{ ot.del }}</button></sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ showList }}" hint-placeholder-val="{{ false }}">
+      <sc-if value="{{ hasLocal }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 20px;background:{{ th.well }};font-size:12px"><span style="flex:1">{{ localMsg }}</span><button onClick="{{ importLocal }}" style="border:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};cursor:pointer;padding:6px 12px;border-radius:999px;font:inherit;font-size:12px">{{ ot.importLocal }}</button></div>
+      </sc-if>
+      <div style="display:flex;gap:6px;padding:12px 20px;overflow-x:auto;border-bottom:1px solid {{ th.line }}">
+        <sc-for list="{{ ordFilters }}" as="f" hint-placeholder-count="6">
+          <button onClick="{{ f.on }}" style="flex:none;cursor:pointer;padding:6px 12px;border-radius:999px;border:1px solid {{ f.border }};background:{{ f.bg }};color:{{ f.fg }};font:inherit;font-size:12px;white-space:nowrap">{{ f.label }} <span style="font-family:'IBM Plex Mono',monospace;opacity:.7">{{ f.n }}</span></button>
+        </sc-for>
+      </div>
+      <div style="flex:1;min-height:0;overflow:auto;padding:16px 20px 40px">
+        <div style="max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:12px">
+          <sc-if value="{{ ordEmpty }}" hint-placeholder-val="{{ false }}">
+            <div style="padding:48px 0;text-align:center;font-size:13px;color:{{ th.muted }}">{{ ot.empty }}</div>
+          </sc-if>
+          <sc-for list="{{ ordRows }}" as="o" hint-placeholder-count="2">
+            <div style="display:grid;grid-template-columns:88px minmax(0,1fr);gap:16px;padding:14px;border-radius:14px;background:{{ th.panel }};border:1px solid {{ th.line }}">
+              <div style="width:88px;height:88px;border-radius:10px;background:{{ th.stage }} center / cover no-repeat;background-image:{{ o.thumbBg }}"></div>
+              <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+                <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px">
+                  <span style="font:500 12px 'IBM Plex Mono',monospace">{{ o.id }}</span>
+                  <span style="font-size:15px">{{ o.customer }}</span>
+                  <span style="font-size:12px;color:{{ th.muted }}">{{ o.contact }}</span>
+                  <span style="flex:1"></span>
+                  <span style="font:400 12px 'IBM Plex Mono',monospace">{{ o.money }}</span>
+                </div>
+                <div style="font-size:12px;line-height:1.5;color:{{ th.muted }}">{{ o.summary }}</div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px">
+                  <span style="color:{{ th.muted }}">{{ o.created }}</span>
+                  <span style="color:{{ o.dueFg }}">{{ o.dueStr }}</span>
+                </div>
+                <sc-if value="{{ o.hasNote }}" hint-placeholder-val="{{ false }}">
+                  <div style="font-size:12px;line-height:1.5">{{ o.note }}</div>
+                </sc-if>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+                  <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:11px;color:{{ th.muted }}">{{ ot.sPay }} {{ o.paidAt }}</span>
+                    <div style="display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;border-radius:999px;background:{{ th.well }}">
+                      <sc-for list="{{ o.payOpts }}" as="q" hint-placeholder-count="2"><button onClick="{{ q.on }}" style="border:0;cursor:pointer;padding:6px 0;border-radius:999px;font:inherit;font-size:11px;white-space:nowrap;background:{{ q.bg }};color:{{ q.fg }};box-shadow:{{ q.sh }}">{{ q.label }}</button></sc-for>
+                    </div>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:11px;color:{{ th.muted }}">{{ ot.sMake }} {{ o.madeAt }}</span>
+                    <div style="display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;border-radius:999px;background:{{ th.well }}">
+                      <sc-for list="{{ o.makeOpts }}" as="q" hint-placeholder-count="3"><button onClick="{{ q.on }}" style="border:0;cursor:pointer;padding:6px 0;border-radius:999px;font:inherit;font-size:11px;white-space:nowrap;background:{{ q.bg }};color:{{ q.fg }};box-shadow:{{ q.sh }}">{{ q.label }}</button></sc-for>
+                    </div>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:11px;color:{{ th.muted }}">{{ ot.sShip }} {{ o.shipAt }}</span>
+                    <div style="display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;border-radius:999px;background:{{ th.well }}">
+                      <sc-for list="{{ o.shipOpts }}" as="q" hint-placeholder-count="2"><button onClick="{{ q.on }}" style="border:0;cursor:pointer;padding:6px 0;border-radius:999px;font:inherit;font-size:11px;white-space:nowrap;background:{{ q.bg }};color:{{ q.fg }};box-shadow:{{ q.sh }}">{{ q.label }}</button></sc-for>
+                    </div>
+                  </div>
+                </div>
+                <sc-if value="{{ o.shipped }}" hint-placeholder-val="{{ false }}">
+                  <label style="display:flex;align-items:center;gap:10px"><span style="font-size:11px;color:{{ th.muted }};white-space:nowrap">{{ ot.tracking }}</span><input value="{{ o.tracking }}" onChange="{{ o.setTracking }}" placeholder="TH0123456789" style="width:100%;box-sizing:border-box;border:0;border-bottom:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};font:inherit;font-size:14px;padding:6px 0;outline:none;font-family:'IBM Plex Mono',monospace;font-size:13px"></label>
+                </sc-if>
+                <div style="display:flex;flex-wrap:wrap;gap:8px">
+                  <button onClick="{{ o.open }}" style="border:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};cursor:pointer;padding:6px 12px;border-radius:999px;font:inherit;font-size:12px">{{ ot.openDesign }}</button>
+                  <button onClick="{{ o.stl }}" style="border:1px solid {{ th.line }};background:transparent;color:{{ th.ink }};cursor:pointer;padding:6px 12px;border-radius:999px;font:inherit;font-size:12px">{{ t.stl }}</button>
+                  <span style="flex:1"></span>
+                  <button onClick="{{ o.del }}" style="border:0;background:transparent;color:{{ th.accent }};cursor:pointer;padding:6px 4px;font:inherit;font-size:12px">{{ ot.del }}</button>
+                </div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      </sc-if>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;layout&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;auto&quot;,&quot;desktop&quot;,&quot;mobile&quot;],&quot;default&quot;:&quot;auto&quot;,&quot;tsType&quot;:&quot;'auto'|'desktop'|'mobile'&quot;},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ivory&quot;,&quot;noir&quot;],&quot;default&quot;:&quot;ivory&quot;,&quot;tsType&quot;:&quot;'ivory'|'noir'&quot;}}">
+class Component extends DCLogic {
+  state = { lang: 'th', lines: [{ text: 'AM', font: 'cormorant', by: null, mm: '', track: 0 }], active: 0, frame: 'double', fileName: null, fileBase: '', backMark: true, dwg: null, shape: 'ellipse', W: 38, H: 38, depthIn: '1.00', depth: 1.0, profile: 'round', paper: 0.25, base: 'terracotta', view: 'apart', mode: 'hinge', lock: true, relief: 'emboss', magD: '5', magT: '2', hingeSide: 'back', cornerPos: 'fl', toneSet: [], toneSel: -1, orders: [], ordersOpen: false, user: null, role: null, authReady: false, authErr: '', fbOn: false, members: [], ordTab: 'orders', newEmail: '', newRole: 'staff', cfgIn: '', ownerIn: '', cfgErr: false, copied: false, localCount: 0, ordFilter: 'all', draft: { customer: '', contact: '', due: '', price: '', note: '' }, draftThumb: '', lastId: '', depth2: 0.5, depth2In: '0.50', toggles: '', guide: false, order: false, done: false, qty: 1, drag: false };
+  viewRef = React.createRef();
+  fileRef = React.createRef();
+
+  STR = {
+    th: { sub: 'สตูดิโอตัวปั๊มนูน', artwork: 'ลวดลาย', upload: 'ลากไฟล์มาวาง หรือคลิกเพื่อเลือก', remove: 'ลบ', orText: 'หรือพิมพ์อักษรย่อ', tSize: 'สูง × กว้าง', tAuto: 'อัตโนมัติ', addLine: 'เพิ่มบรรทัด', delLine: 'ลบบรรทัด', lineN: 'บรรทัด', track: 'ระยะห่างอักษร', font: 'ฟอนต์', gSerif: 'มีเชิง · Serif', gSans: 'ไม่มีเชิง · Sans serif', gScript: 'ลายมือ · Script', lock: 'ล็อกสัดส่วน', frame: 'กรอบ', fNone: 'ไม่มี', fFine: 'เส้นบาง', fDouble: 'เส้นคู่', fBeaded: 'ลูกปัด', fWax: 'ตราครั่ง', shape: 'รูปทรงและขนาด', round: 'วงกลม/วงรี', square: 'สี่เหลี่ยม', auto: 'อัตโนมัติ', w: 'กว้าง', h: 'สูง', autoHint: 'ทำเป็นวงรีตามสัดส่วนของลาย เช่น ชื่อยาวจะได้วงรีแนวนอน แก้ความกว้างได้ ความสูงจะปรับตาม', back: 'ด้านหลัง', relief: 'ระดับความนูน', low: 'นูนต่ำ', high: 'นูนสูง', mix: 'นูนผสม', mixHint: 'ไฟล์ 3 โทน: ดำ = นูนขึ้น · เทา = ยุบลง · ขาว = พื้นเรียบ', fileTitle: 'นูนผสม: เตรียมไฟล์ 3 โทน', greyFound: 'พบสีเทาในไฟล์ จึงเปลี่ยนเป็นนูนผสมให้อัตโนมัติ', tBlack: 'ดำ = นูนขึ้น', tGrey: 'เทา = ยุบลง', tWhite: 'ขาว = พื้นเรียบ', tone: 'โทน', tOff: 'ซ่อน', tUp: 'นูน', tDown: 'ยุบ', toneHint: 'แต่ละโทนสีในไฟล์ (รวมส่วนที่ซ้อนทับกัน) ตั้งได้แยกกัน: ซ่อน นูนขึ้น หรือยุบลง และสูง/ลึกกี่ mm · คลิกบนภาพเพื่อหาโทน', partUp: 'ส่วนนูน', partDown: 'ส่วนยุบ', prevHint: 'คลิกที่ส่วนของลายเพื่อสลับนูน/ยุบ', legUp: 'นูน', legDown: 'ยุบ', reset: 'รีเซ็ต', guideBtn: 'วิธีใช้', guideTitle: 'วิธีใช้งาน', guideOk: 'เริ่มออกแบบ', steps: [['ใส่ลาย', 'อัปโหลด .jpg .png .svg .dwg หรือพิมพ์อักษรย่อแล้วเลือกกรอบ'], ['รูปทรงและขนาด', 'เลือกวงกลม สี่เหลี่ยม หรืออัตโนมัติตามสัดส่วนลาย กดกุญแจเพื่อล็อกสัดส่วน'], ['ความนูน', 'นูนสูง = ลายนูนขึ้น · นูนต่ำ = ลายยุบลง · นูนผสม = มีทั้งสองแบบ (ไฟล์ 3 โทน: ดำ = นูนขึ้น · เทา = ยุบลง · ขาว = พื้นเรียบ) กด "ใช้ค่าแนะนำ" ตามความหนากระดาษ'], ['รูปแบบการใช้งาน', 'บานพับ แม่เหล็ก หรือตัวกั้นมุม ช่วยให้สองชิ้นประกบตรงกันทุกครั้ง'], ['ตรวจแล้วส่งออก', 'กด "ประกบ" เพื่อดูตอนปิด แล้วดาวน์โหลด STL ไปพิมพ์ 3D หรือกดสั่งผลิต']], highHint: 'ลายนูนขึ้นจากผิวกระดาษ', rec: 'แนะนำ', recMax: 'ไม่เกิน', recFor: 'คำนวณจากกระดาษหนา', recOver: 'ลึกเกินไป ขอบลายอาจแตกหรือกระดาษฉีก', recLow: 'ตื้นไป ลายอาจไม่ชัด', useRec: 'ใช้ค่าแนะนำ', lowHint: 'ลายยุบลงไปในผิวกระดาษ แม่พิมพ์ด้านบนจะเป็นตัวที่มีลายนูน', profile: 'รูปแบบขอบ', flat: 'หน้าตัด', roundEdge: 'ขอบมน', dome: 'หน้ามน', paper: 'ความหนากระดาษ', thin: 'กระดาษบาง', thick: 'การ์ดหนา', base: 'ลายบอกตำแหน่งด้านหลัง', baseHint: 'ด้านหลังของตัวเมียมีเส้นโครงร่างบางๆ ของลาย จมลงเล็กน้อยเป็นอีกสี อยู่ตรงตำแหน่งเดียวกับลายจริง เวลาประกบด้านนี้จะหงายขึ้นด้านบน วางให้ตรงจุดบนกระดาษได้ง่าย เลือกสีพื้นด้านหลังได้ตรงนี้', apart: 'แยกชิ้น', open: 'เปิด', closed: 'ประกบ', mode: 'รูปแบบการใช้งาน', printNote: 'ทุกชิ้นวางด้านหลังราบกับฐานพิมพ์ได้ทันที ไม่มีส่วนลอยและไม่ต้องใช้ support กลไกทุกแบบอยู่นอกพื้นที่ลาย', mNone: 'ไม่มี', noneHint: 'แม่พิมพ์สองชิ้นแยกกัน วางกระดาษบนตัวผู้ แล้วใช้ลายบอกตำแหน่งด้านหลังตัวเมียเล็งให้ตรงก่อนกด', hinge: 'บานพับ', sleeve: 'ปลอกครึ่งวง', magnet: 'แม่เหล็ก', corner: 'ตัวกั้นมุม', magnetHint: 'หูข้างตัวปั๊มเป็นหลุมเปล่า (วงกลม 3 จุด · สี่เหลี่ยม 2 จุดที่ปลายซ้ายขวา) พิมพ์เสร็จแล้วกดแม่เหล็กลงไป (ไม่รวมในไฟล์) ดูดกันทะลุกระดาษ เข้าตำแหน่งเองทันที หลุมเผื่อขนาดไว้ให้แล้ว', magSize: 'ขนาดแม่เหล็ก', magDia: 'กว้าง Ø', magThk: 'หนา', cornerHint: 'ตัวเมียมีตัวกั้นรูป L ยื่นลงมา ตัวผู้มีขอบ L รองรับด้านนอก วางกระดาษบนตัวผู้ แล้วกดตัวเมียลงให้ตัวกั้นชนมุมกระดาษ จะลงล็อกในขอบของตัวผู้พอดี เหมาะกับมุมนามบัตรหรือซอง', magMax: 'หนาสูงสุด 4.5 มม.', hingeAt: 'บานพับอยู่ด้าน', cornerAt: 'ตัวกั้นอยู่มุม', sBack: 'บน', sFront: 'ล่าง', sLeft: 'ซ้าย', sRight: 'ขวา', cFL: 'ซ้ายล่าง', cFR: 'ขวาล่าง', cBL: 'ซ้ายบน', cBR: 'ขวาบน', hingeHint: 'สองชิ้นยึดกันด้วยบานพับด้านหลัง เปิดปิดแล้วตรงตำแหน่งทุกครั้ง ใช้หมุดเหล็ก Ø2 มม. เป็นแกน สอดกระดาษเข้าจากด้านหน้า', sleeveHint: 'ผนังครึ่งวงด้านหลังพร้อมปากกรวย ช่วยนำตัวเมียลงตรงตำแหน่ง สอดกระดาษได้ทั้งด้านหน้าและด้านข้าง', drag: 'ลากเพื่อหมุน · เลื่อนเพื่อซูม', male: 'ตัวผู้', female: 'ตัวเมีย', stl: 'ดาวน์โหลด STL', order: 'เพิ่มรายการผลิต', dwg: 'แสดงตัวอย่างไฟล์ .dwg ไม่ได้ ทีมงานจะแปลงไฟล์ให้เมื่อสั่งผลิต', orderTitle: 'เพิ่มรายการผลิต', doneTitle: 'บันทึกแล้ว', qty: 'จำนวน', cancel: 'ยกเลิก', confirm: 'ยืนยันคำสั่ง', doneMsg: 'ทีมงานจะตรวจไฟล์และติดต่อกลับทางอีเมล', close: 'ปิด', gsm: 'แกรม', file: 'ไฟล์' },
+    en: { sub: 'Emboss stamp studio', artwork: 'Artwork', upload: 'Drop a file, or click to choose', remove: 'Remove', orText: 'or type initials', tSize: 'Height × width', tAuto: 'Auto', addLine: 'Add line', delLine: 'Remove line', lineN: 'Line', track: 'Letter spacing', font: 'Font', gSerif: 'Serif', gSans: 'Sans serif', gScript: 'Script', lock: 'Lock proportions', frame: 'Frame', fNone: 'None', fFine: 'Fine', fDouble: 'Double', fBeaded: 'Beaded', fWax: 'Wax seal', shape: 'Shape & size', round: 'Round/oval', square: 'Square', auto: 'Auto', w: 'W', h: 'H', autoHint: 'The oval shape and height follow the artwork’s proportions. Edit the width; the height follows.', back: 'Back', relief: 'Relief', low: 'Deboss', high: 'Emboss', mix: 'Mixed', mixHint: '3-tone file: black = raised · grey = sunk · white = flat', fileTitle: 'Mixed relief: prepare a 3-tone file', greyFound: 'Grey found in the file, so mixed relief was switched on automatically.', tBlack: 'Black = raised', tGrey: 'Grey = sunk', tWhite: 'White = flat', tone: 'โทน', tOff: 'ซ่อน', tUp: 'นูน', tDown: 'ยุบ', toneHint: 'แต่ละโทนสีในไฟล์ (รวมส่วนที่ซ้อนทับกัน) ตั้งได้แยกกัน: ซ่อน นูนขึ้น หรือยุบลง และสูง/ลึกกี่ mm · คลิกบนภาพเพื่อหาโทน', tone: 'Tone', tOff: 'Hide', tUp: 'Raise', tDown: 'Sink', toneHint: 'Each tone in the file (including overlaps) is set separately: hide, raise or sink, and by how many mm · click the image to find a tone', partUp: 'Raised', partDown: 'Sunk', prevHint: 'Click a part of the design to switch raised/sunk', legUp: 'raised', legDown: 'sunk', reset: 'Reset', guideBtn: 'Guide', guideTitle: 'How it works', guideOk: 'Start designing', steps: [['Add artwork', 'Upload .jpg .png .svg .dwg, or type initials and pick a frame.'], ['Shape & size', 'Round, square, or auto to follow the artwork. Use the lock to keep proportions.'], ['Relief', 'Emboss raises the design, deboss sinks it, mixed does both (3-tone file: black = raised · grey = sunk · white = flat). Tap "Use recommended" for your paper.'], ['Mechanism', 'Hinge, magnets or a corner stop keep both dies aligned every time.'], ['Check & export', 'Tap "Closed" to preview, then download STL for 3D printing or place an order.']], highHint: 'The design rises above the paper surface.', rec: 'Recommended', recMax: 'max', recFor: 'Based on paper thickness', recOver: 'Too deep. Edges may crack or the paper may tear.', recLow: 'Quite shallow. The design may look faint.', useRec: 'Use recommended', lowHint: 'The design is pressed into the paper. The top die carries the raised design.', profile: 'Edge profile', flat: 'Sharp', roundEdge: 'Soft edge', dome: 'Domed', paper: 'Paper thickness', thin: 'Thin paper', thick: 'Heavy card', base: 'Back position mark', baseHint: 'The back of the female die has a thin, slightly recessed silhouette line of the design in a second colour, at the exact position of the real impression. When closed it faces up, so you can line it up on the paper. Pick the back colour here.', apart: 'Apart', open: 'Open', closed: 'Closed', mode: 'Mechanism', printNote: 'Every part prints flat on its back with no overhangs or supports. All mechanisms sit outside the design area.', mNone: 'None', noneHint: 'Two separate dies. Lay the paper on the male die, then use the position mark on the back of the female die to line it up before pressing.', hinge: 'Hinge', sleeve: 'C-guide', magnet: 'Magnets', corner: 'Corner stop', magSize: 'Magnet size', magDia: 'Ø', magThk: 'thick', magnetHint: 'Side ears have empty pockets (3 on round dies, 2 at the ends on rectangles). Press the magnets in after printing (they are not part of the file); pockets include clearance. They attract through the paper and snap into place, anywhere on the sheet.', cornerHint: 'The female die carries an L stop that reaches down; the male die has an outer L collar. Lay the paper on the male die, press the female down so its stop meets the paper corner, and it drops into the collar. Good for business-card or envelope corners.', magMax: 'max thickness 4.5 mm', hingeAt: 'Hinge side', cornerAt: 'Stop corner', sBack: 'Top', sFront: 'Bottom', sLeft: 'Left', sRight: 'Right', cFL: 'Bottom L', cFR: 'Bottom R', cBL: 'Top L', cBR: 'Top R', hingeHint: 'The two dies are joined by a hinge at the back, so they close in the same position every time. A Ø2 mm steel pin is the axle. Slide the paper in from the front.', sleeveHint: 'A half wall at the back with a flared lip guides the female die into place. Paper slides in from the front or sides.', drag: 'Drag to rotate · scroll to zoom', male: 'Male', female: 'Female', stl: 'Download STL', order: 'Add order', dwg: '.dwg files can’t be previewed. We’ll convert it when you order.', orderTitle: 'New production order', doneTitle: 'Saved', qty: 'Quantity', cancel: 'Cancel', confirm: 'Place order', doneMsg: 'We’ll check your file and reply by email.', close: 'Close', gsm: 'gsm', file: 'File' }
+  };
+  BASES = [
+    { id: 'terracotta', hex: '#A4532F', th: 'เทอร์ราคอตต้า', en: 'Terracotta' },
+    { id: 'ink', hex: '#27365A', th: 'น้ำเงินหมึก', en: 'Ink blue' },
+    { id: 'sage', hex: '#6E7E60', th: 'เขียวเสจ', en: 'Sage' },
+    { id: 'graphite', hex: '#2C2B29', th: 'เทากราไฟต์', en: 'Graphite' }
+  ];
+
+  MODES(t) { return [{ v: 'none', l: t.mNone, h: t.noneHint }, { v: 'hinge', l: t.hinge, h: t.hingeHint }, { v: 'magnet', l: t.magnet, h: t.magnetHint }, { v: 'corner', l: t.corner, h: t.cornerHint }]; }
+  FONTS = [
+    { id: 'cormorant', g: 'serif', l: 'Cormorant', css: '"Cormorant Garamond", "Noto Serif Thai", serif', w: 500 },
+    { id: 'cinzel', g: 'serif', l: 'Cinzel', css: '"Cinzel", "Noto Serif Thai", serif', w: 500 },
+    { id: 'trirong', g: 'serif', l: 'Trirong', css: '"Trirong", serif', w: 500 },
+    { id: 'montserrat', g: 'sans', l: 'Montserrat', css: '"Montserrat", "Noto Sans Thai", sans-serif', w: 500 },
+    { id: 'josefin', g: 'sans', l: 'Josefin', css: '"Josefin Sans", "Noto Sans Thai", sans-serif', w: 500 },
+    { id: 'prompt', g: 'sans', l: 'Prompt', css: '"Prompt", sans-serif', w: 400 },
+    { id: 'kanit', g: 'sans', l: 'Kanit', css: '"Kanit", sans-serif', w: 400 },
+    { id: 'pinyon', g: 'script', l: 'Pinyon', css: '"Pinyon Script", "Charmonman", cursive', w: 400 },
+    { id: 'charmonman', g: 'script', l: 'Charm', css: '"Charmonman", cursive', w: 700 }
+  ];
+  F(id) { return this.FONTS.find(f => f.id === id) || this.FONTS[0]; }
+  async ensureFont(id, text) {
+    const f = this.F(id);
+    try { await document.fonts.load(`${f.w} 100px ${f.css.split(',')[0]}`, text || 'Aaก'); } catch (e) {}
+    this.rebuildText(); this.forceUpdate();
+  }
+  rebuildText(frame) {
+    if (!this.E || this.state.fileName) return;
+    const s = this.state;
+    this.art = this.E.textArtwork(s.lines.map(l => { const f = this.F(l.font); return { text: l.text, css: f.css, w: f.w, by: l.by, mm: parseFloat(l.mm) || 0, track: l.track }; }), frame || s.frame);
+  }
+  setLine(patch, fontLoad) {
+    const s = this.state, i = Math.min(s.active, s.lines.length - 1);
+    const lines = s.lines.map((l, j) => j === i ? { ...l, ...patch } : l);
+    this.setState({ lines, toggles: '' }, () => { this.rebuildText(); this.applyAuto(); this.forceUpdate(); if (fontLoad) this.ensureFont(lines[i].font, lines[i].text); });
+  }
+  theme() {
+    return this.props.theme === 'noir'
+      ? { bg: '#141312', panel: '#1B1A18', stage: '#121110', ink: '#EEE9E0', muted: '#A39C90', line: 'rgba(238,233,224,0.12)', well: 'rgba(238,233,224,0.07)', chip: '#2A2825', chipSh: '0 1px 2px rgba(0,0,0,.4)', accent: '#C9A66B', face: '#D8CBAA', ring: '#1B1A18' }
+      : { bg: '#F4F1EA', panel: '#FBF9F5', stage: '#ECE7DD', ink: '#1E1C19', muted: '#6E675D', line: 'rgba(30,28,25,0.12)', well: 'rgba(30,28,25,0.06)', chip: '#FFFFFF', chipSh: '0 1px 3px rgba(30,28,25,.12)', accent: '#8A6A3B', face: '#E8E1D1', ring: '#FBF9F5' };
+  }
+
+  onResize = () => { const w = window.innerWidth, n = w < 760, wd = w >= 1100; if (n !== this.state.narrow || wd !== this.state.wide) this.setState({ narrow: n, wide: wd }); };
+  async componentDidMount() {
+    this.onResize(); window.addEventListener('resize', this.onResize);
+    this.E = await import(new URL('./stamp-engine.js', document.baseURI).href);
+    try { await document.fonts.load('500 200px "Cormorant Garamond"'); } catch (e) {}
+    this.rebuildText();
+    if (!this.viewRef.current) return;
+    this.viewer = await this.E.createViewer(this.viewRef.current);
+    try { if (!localStorage.getItem('sceau.guideSeen')) this.setState({ guide: true }); } catch (e) {}
+    try { this.setState({ localCount: JSON.parse(localStorage.getItem('sceau.orders') || '[]').length }); } catch (e) {}
+    if (this.fbCfg()) this.fbInit();
+    this.push();
+  }
+  previewRef = React.createRef();
+  componentDidUpdate() { this.push(); this.drawPrev(); }
+  pParams() { const s = this.state; return { shape: s.shape === 'rect' ? 'rect' : 'ellipse', W: this.num(s.W, 38), H: this.num(s.H, 38) }; }
+  drawPrev() {
+    if (this.state.relief !== 'mixed' || !this.E || !this.art || !this.previewRef.current) return;
+    const th = this.theme();
+    this.E.drawPreview(this.previewRef.current, this.art, this.pParams(), this.tonesRes(), { bg: th.panel, raised: th.ink, sunk: '#A4532F', off: th.line });
+  }
+  componentWillUnmount() { window.removeEventListener('resize', this.onResize); if (this.viewer) this.viewer.dispose(); }
+
+  push() {
+    if (!this.viewer || !this.art) return;
+    const s = this.state, th = this.theme(), t = this.STR[s.lang];
+    this.viewer.update({ art: this.art, W: this.num(s.W, 38), H: this.num(s.H, 38), backMark: s.backMark, depth: s.depth, profile: this.profEff(), paper: s.paper, view: s.view, mode: s.mode, relief: s.relief, tones: s.relief === 'mixed' ? this.tonesRes() : null, hingeSide: s.hingeSide, cornerPos: s.cornerPos, magD: Math.min(15, Math.max(2, parseFloat(s.magD) || 5)), magT: Math.min(4.5, Math.max(0.5, parseFloat(s.magT) || 2)), shape: s.shape === 'rect' ? 'rect' : 'ellipse', faceColor: th.face, baseColor: this.BASES.find(b => b.id === s.base).hex, labels: { male: s.relief === 'deboss' ? t.female : t.male, female: s.relief === 'deboss' ? t.male : t.female, color: th.muted } });
+  }
+
+  async loadFile(f) {
+    if (!f || !this.E) return;
+    const ext = f.name.split('.').pop().toLowerCase();
+    if (ext === 'dwg') { this.setState({ dwg: f.name }); return; }
+    if (!['jpg', 'jpeg', 'png', 'svg', 'stl'].includes(ext)) return;
+    try { this.art = ext === 'stl' ? await this.E.stlArtwork(f) : await this.E.fileArtwork(f); } catch (err) { return; }
+    const grey = this.E.hasGrey(this.art);
+    this.setState({ fileName: f.name, dwg: null, toggles: '', toneSet: [], toneSel: -1, ...(grey ? { relief: 'mixed', notice: true } : { notice: false }) }, () => this.applyAuto());
+  }
+  tonesRes() {
+    const s = this.state, list = this.E && this.art ? this.E.toneInfo(this.art, this.pParams()) : [];
+    return list.map((_, i) => s.toneSet[i] || (i === 0 ? { m: 'up', d: s.depth } : { m: 'down', d: s.depth2 }));
+  }
+  setTone(i, patch) { const cur = this.tonesRes(), arr = cur.map((v, j) => j === i ? { ...v, ...patch } : (this.state.toneSet[j] || null)); this.setState({ toneSet: arr, toneSel: i }); }
+  OS = {
+    th: { orders: 'รายการผลิต', customer: 'ชื่อลูกค้า', contact: 'ติดต่อ', contactPh: 'โทร / LINE / อีเมล', due: 'กำหนดส่ง', price: 'ราคา (บาท)', note: 'หมายเหตุ', notePh: 'ที่อยู่จัดส่ง วัสดุ สี หรือรายละเอียดอื่น', save: 'บันทึกรายการ', viewList: 'ดูรายการผลิต', listTitle: 'รายการผลิต', csv: 'ส่งออก CSV', back: 'กลับไปออกแบบ', empty: 'ยังไม่มีรายการ', sPay: 'ชำระเงิน', sMake: 'การผลิต', sShip: 'จัดส่ง', unpaid: 'ยังไม่ชำระ', deposit: 'มัดจำ', paid: 'ชำระครบ', wait: 'รอผลิต', making: 'กำลังผลิต', made: 'เสร็จ', notShip: 'ยังไม่ส่ง', shipped: 'ส่งแล้ว', tracking: 'เลขพัสดุ', signIn: 'ลงชื่อเข้าใช้ด้วย Google', signOut: 'ออกจากระบบ', connecting: 'กำลังเชื่อมต่อ…', loginMsg: 'รายการผลิตใช้ได้เฉพาะทีมที่ได้รับอนุญาต ลงชื่อเข้าใช้ด้วยบัญชี Google ของคุณ', noAccess: 'บัญชี {e} ยังไม่ได้รับอนุญาต ติดต่อผู้ดูแลให้เพิ่มอีเมลนี้ แล้วลงชื่อเข้าใช้ใหม่', resetCfg: 'ตั้งค่าการเชื่อมต่อใหม่', resetQ: 'ลบการตั้งค่า Firebase บนเครื่องนี้?', tabOrders: 'รายการ', tabMembers: 'ผู้ใช้งาน', rStaff: 'พนักงาน', rAdmin: 'ผู้ดูแล', addMember: 'เพิ่ม', ownerTag: 'เจ้าของระบบ', addedBy: 'เพิ่มโดย', delMemberQ: 'ลบสิทธิ์ของ {e}?', membersIntro: 'เฉพาะอีเมลในรายการนี้ที่เข้าใช้รายการผลิตได้ พนักงานดูและแก้รายการได้ ผู้ดูแลเพิ่มหรือลบผู้ใช้ได้ด้วย', localMsg: 'มี {n} รายการที่บันทึกไว้ในเครื่องนี้ก่อนเชื่อมระบบ', importLocal: 'นำเข้า', lastBy: 'แก้ล่าสุดโดย', setupTitle: 'ตั้งค่าครั้งแรก (ผู้ดูแล)', setupIntro: 'รายการผลิตเก็บใน Firebase ของคุณเอง ทีมลงชื่อเข้าใช้ด้วย Google และต้องได้รับอนุญาตจากผู้ดูแลก่อน ทำขั้นตอนนี้ครั้งเดียว', ownerEmail: 'อีเมล Google ของเจ้าของระบบ (ผู้ดูแลคนแรก)', copyRules: 'คัดลอกกฎความปลอดภัย', copied: 'คัดลอกแล้ว', cfgBad: 'อ่าน firebaseConfig ไม่ได้ หรือยังไม่ได้ใส่อีเมลเจ้าของระบบ', saveCfg: 'บันทึกและเชื่อมต่อ', fbSteps: ['เปิด console.firebase.google.com แล้วสร้างโปรเจกต์ใหม่ (ปิด Google Analytics ได้)', 'Build → Authentication → Get started → Sign-in method → เปิด Google', 'Authentication → Settings → Authorized domains → เพิ่มโดเมนของแอพนี้ (ดูด้านล่าง)', 'Build → Firestore Database → Create database → เลือก production mode', 'ใส่อีเมลเจ้าของระบบด้านล่าง กด "คัดลอกกฎความปลอดภัย" แล้ววางในแท็บ Rules ของ Firestore กด Publish', 'Project settings → Your apps → กดไอคอน </> สร้าง Web app → คัดลอก firebaseConfig มาวางด้านล่าง'], openDesign: 'เปิดแบบนี้', del: 'ลบ', delQ: 'ลบรายการนี้?', fAll: 'ทั้งหมด', fUnpaid: 'ยังไม่ชำระ', fWait: 'รอผลิต', fMaking: 'กำลังผลิต', fToShip: 'รอส่ง', fShipped: 'ส่งแล้ว', dueIn: 'ส่งภายใน', overdue: 'เลยกำหนด', created: 'สร้าง', noName: 'ไม่ระบุชื่อ', saved: 'บันทึกเป็น', savedTail: 'แล้ว ติดตามสถานะการชำระ การผลิต และการจัดส่งได้ในรายการผลิต', pcs: 'ชิ้น', fileLost: 'ไฟล์ภาพไม่ได้บันทึก' },
+    en: { orders: 'Orders', customer: 'Customer', contact: 'Contact', contactPh: 'Phone / LINE / email', due: 'Due date', price: 'Price (THB)', note: 'Notes', notePh: 'Shipping address, material, colour, other details', save: 'Save order', viewList: 'View orders', listTitle: 'Production orders', csv: 'Export CSV', back: 'Back to design', empty: 'No orders yet', sPay: 'Payment', sMake: 'Production', sShip: 'Shipping', unpaid: 'Unpaid', deposit: 'Deposit', paid: 'Paid', wait: 'Queued', making: 'In production', made: 'Done', notShip: 'Not shipped', shipped: 'Shipped', tracking: 'Tracking no.', signIn: 'Sign in with Google', signOut: 'Sign out', connecting: 'Connecting…', loginMsg: 'Orders are for approved team members only. Sign in with your Google account.', noAccess: '{e} is not approved yet. Ask an admin to add this email, then sign in again.', resetCfg: 'Reset connection settings', resetQ: 'Remove Firebase settings from this device?', tabOrders: 'Orders', tabMembers: 'Users', rStaff: 'Staff', rAdmin: 'Admin', addMember: 'Add', ownerTag: 'Owner', addedBy: 'Added by', delMemberQ: 'Remove access for {e}?', membersIntro: 'Only emails on this list can open Orders. Staff can view and edit orders; admins can also add or remove users.', localMsg: '{n} orders were saved on this device before connecting', importLocal: 'Import', lastBy: 'last edited by', setupTitle: 'First-time setup (admin)', setupIntro: 'Orders live in your own Firebase project. The team signs in with Google and must be approved by an admin. Do this once.', ownerEmail: 'Owner’s Google email (first admin)', copyRules: 'Copy security rules', copied: 'Copied', cfgBad: 'Could not read firebaseConfig, or the owner email is missing', saveCfg: 'Save & connect', fbSteps: ['Open console.firebase.google.com and create a project (Analytics can be off)', 'Build → Authentication → Get started → Sign-in method → enable Google', 'Authentication → Settings → Authorized domains → add this app’s domain (below)', 'Build → Firestore Database → Create database → production mode', 'Enter the owner email below, click "Copy security rules", paste into Firestore → Rules, Publish', 'Project settings → Your apps → </> Web app → copy firebaseConfig and paste below'], openDesign: 'Open design', del: 'Delete', delQ: 'Delete this order?', fAll: 'All', fUnpaid: 'Unpaid', fWait: 'Queued', fMaking: 'In production', fToShip: 'To ship', fShipped: 'Shipped', dueIn: 'Due', overdue: 'Overdue', created: 'Created', noName: 'No name', saved: 'Saved as', savedTail: '. Track payment, production and shipping in Orders.', pcs: 'pcs', fileLost: 'image file not saved' }
+  };
+  DESIGN_KEYS = ['lines', 'frame', 'shape', 'W', 'H', 'depthIn', 'depth', 'profile', 'paper', 'base', 'mode', 'relief', 'magD', 'magT', 'hingeSide', 'cornerPos', 'toneSet', 'depth2', 'depth2In', 'fileName', 'backMark'];
+  // ---- Firebase: Google sign-in + Firestore, access limited to emails in /members ----
+  FIREBASE = null; // optional: paste firebaseConfig here (plus owner: 'you@gmail.com') so every device is pre-configured
+  fbCfg() { if (this.FIREBASE) return this.FIREBASE; try { return JSON.parse(localStorage.getItem('sceau.fb') || 'null'); } catch (e) { return null; } }
+  parseCfg(txt) {
+    const o = {}; for (const m of String(txt).matchAll(/(\w+)\s*:\s*["']([^"']+)["']/g)) o[m[1]] = m[2];
+    if (!o.apiKey) { try { Object.assign(o, JSON.parse(txt)); } catch (e) {} }
+    return o.apiKey && o.projectId ? o : null;
+  }
+  rulesText(owner) {
+    return `rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function email() { return request.auth.token.email.lower(); }
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function owner() { return signedIn() && email() == '${(owner || 'OWNER@gmail.com').toLowerCase()}'; }
+    function member() { return signedIn() && exists(/databases/$(db)/documents/members/$(email())); }
+    function admin() { return owner() || (member() && get(/databases/$(db)/documents/members/$(email())).data.role == 'admin'); }
+    match /members/{e} { allow read: if member() || owner(); allow write: if admin(); }
+    match /orders/{id} { allow read, write: if member() || owner(); }
+    match /orderArt/{id} { allow read, write: if member() || owner(); }
+    match /meta/{d} { allow read, write: if member() || owner(); }
+  }
+}`;
+  }
+  async fbInit() {
+    if (this.fb) return this.fb;
+    const cfg = this.fbCfg(); if (!cfg) return null;
+    const { owner, ...c } = cfg, base = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    try {
+      const [A, U, F] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
+      const app = A.initializeApp(c), auth = U.getAuth(app), db = F.getFirestore(app);
+      this.fb = { U, F, auth, db, owner: (owner || '').toLowerCase() };
+      this.setState({ fbOn: true });
+      U.onAuthStateChanged(auth, u => this.onUser(u));
+    } catch (e) { this.setState({ authErr: String(e.message || e) }); }
+    return this.fb;
+  }
+  async onUser(u) {
+    (this.unsubs || []).forEach(f => f()); this.unsubs = [];
+    if (!u) { this.setState({ user: null, role: null, authReady: true, orders: [], members: [] }); return; }
+    const { F, db } = this.fb, email = (u.email || '').toLowerCase();
+    let role = null;
+    try { const m = await F.getDoc(F.doc(db, 'members', email)); if (m.exists()) role = m.data().role || 'staff'; } catch (e) {}
+    if (!role && email && email === this.fb.owner) role = 'admin';
+    this.setState({ user: { email, name: u.displayName || '' }, role, authReady: true, authErr: '' });
+    if (!role) return;
+    this.unsubs.push(F.onSnapshot(F.query(F.collection(db, 'orders'), F.orderBy('created', 'desc')), snap => this.setState({ orders: snap.docs.map(d => d.data()) }), err => this.setState({ authErr: err.message })));
+    if (role === 'admin') this.unsubs.push(F.onSnapshot(F.collection(db, 'members'), snap => this.setState({ members: snap.docs.map(d => ({ email: d.id, ...d.data() })) })));
+  }
+  fbOk() { return this.fb && this.state.role; }
+  stampBy() { return { updatedAt: new Date().toISOString(), updatedBy: this.state.user ? this.state.user.email : '' }; }
+  async nextId() {
+    const { F, db } = this.fb, ref = F.doc(db, 'meta', 'counter');
+    const n = await F.runTransaction(db, async tx => { const d = await tx.get(ref), v = ((d.exists() && d.data().n) || 0) + 1; tx.set(ref, { n: v }); return v; });
+    return 'SC-' + String(n).padStart(4, '0');
+  }
+  async addOrder(o) {
+    const { F, db } = this.fb, { art, ...rest } = o;
+    await F.setDoc(F.doc(db, 'orders', o.id), { ...rest, hasArt: !!art, ...this.stampBy() });
+    if (art) await F.setDoc(F.doc(db, 'orderArt', o.id), art);
+  }
+  patchOrder(id, patch, slow) {
+    this.setState(st => ({ orders: st.orders.map(o => o.id === id ? { ...o, ...patch } : o) }));
+    if (!this.fbOk()) return;
+    const t = (this._pt = this._pt || {}); clearTimeout(t[id]);
+    t[id] = setTimeout(() => { const { F, db } = this.fb; F.updateDoc(F.doc(db, 'orders', id), { ...patch, ...this.stampBy() }).catch(e => this.setState({ authErr: e.message })); }, slow ? 800 : 0);
+  }
+  async fetchArt(id) { if (!this.fbOk()) return null; try { const { F, db } = this.fb, d = await F.getDoc(F.doc(db, 'orderArt', id)); return d.exists() ? d.data() : null; } catch (e) { return null; } }
+  artData() {
+    if (!this.state.fileName || !this.art || !this.art.canvas) return null;
+    const c = this.art.canvas, k = Math.min(1, 900 / Math.max(c.width, c.height)), t = document.createElement('canvas');
+    t.width = Math.round(c.width * k); t.height = Math.round(c.height * k); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+    return { url: t.toDataURL('image/png'), invert: !!this.art.invert };
+  }
+  async loadDesign(o) {
+    const d = { ...o.design };
+    const art = o.art || (o.hasArt ? await this.fetchArt(o.id) : null);
+    if (art && this.E) { try { this.art = await this.E.artFromDataURL(art.url, art.invert); } catch (e) { d.fileName = null; } } else d.fileName = null;
+    return new Promise(res => this.setState({ ...d, ordersOpen: false, toggles: '' }, () => {
+      if (!d.fileName) this.rebuildText();
+      (d.lines || []).forEach(l => this.ensureFont(l.font, l.text));
+      this.forceUpdate(); setTimeout(res, 500);
+    }));
+  }
+  serifLock() { const s = this.state; return !s.fileName && s.lines.some(l => l.text && this.F(l.font).g === 'serif'); }
+  profEff() { return this.serifLock() ? 'flat' : this.state.profile; }
+  fnDate() { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}`; }
+  fnSafe(x) { return String(x || '').trim().replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '-').slice(0, 60); }
+  fnDefault() { const s = this.state; return this.fnSafe(s.fileName ? s.fileName.replace(/\.[^.]+$/, '') : s.lines.map(l => l.text).filter(Boolean).join('-')) || 'sceau'; }
+  num(v, d) { const n = parseFloat(v); return isNaN(n) ? d : Math.min(120, Math.max(10, n)); }
+  applyAuto(Wover) {
+    if (this.state.shape !== 'auto' || !this.art) return;
+    const a = this.art.aspect || 1, L = Wover ?? Math.max(this.num(this.state.W, 38), this.num(this.state.H, 38));
+    const r = v => Math.round(v * 2) / 2;
+    if (Wover != null) this.setState({ H: r(Math.min(120, Math.max(10, Wover * a))) });
+    else if (a <= 1) this.setState({ W: r(L), H: r(Math.max(10, L * a)) });
+    else this.setState({ H: r(L), W: r(Math.max(10, L / a)) });
+  }
+
+  seg2(opts, cur, th, set) {
+    return opts.map(o => { const on = o.v === cur; return { label: o.l, on: ev => { if (ev) ev.stopPropagation(); set(o.v); }, bg: on ? th.chip : 'transparent', fg: on ? th.ink : th.muted, sh: on ? th.chipSh : 'none' }; });
+  }
+  seg(opts, cur, th, set) {
+    return opts.map(o => {
+      const on = o.v === cur;
+      return { label: o.l, on: () => set(o.v), bg: on ? th.chip : 'transparent', fg: on ? th.ink : th.muted, sh: on ? th.chipSh : 'none' };
+    });
+  }
+
+  renderVals() {
+    const s = this.state, th = this.theme(), t = this.STR[s.lang];
+    const lay = this.props.layout ?? 'auto';
+    const desk = lay === 'auto' ? !s.narrow : lay !== 'mobile';
+    const set = k => v => this.setState({ [k]: v });
+    const relief = s.relief === 'deboss' ? 'low' : s.relief === 'mixed' ? 'mix' : 'high';
+    const gsm = Math.round(s.paper * 90) * 10;
+    const base = this.BASES.find(b => b.id === s.base);
+    const profiles = [
+      { v: 'flat', l: t.flat, d: 'M3 19 H12 V7 H28 V19 H37' },
+      { v: 'round', l: t.roundEdge, d: 'M3 19 H10 Q12.5 19 13 15 L13.6 10 Q14.2 7 17 7 H23 Q25.8 7 26.4 10 L27 15 Q27.5 19 30 19 H37' },
+      { v: 'dome', l: t.dome, d: 'M3 19 H11 Q20 1 29 19 H37' }
+    ];
+    const pName = profiles.find(p => p.v === this.profEff()).l;
+    return {
+      t, th,
+      isDesktop: desk,
+      showDrag: desk && (lay !== 'auto' || s.wide !== false),
+      cols: desk ? 'minmax(0,1fr) 380px' : '100%',
+      rows: desk ? '100%' : '44% minmax(0,1fr)',
+      pad: desk ? '28px' : '16px',
+      secPad: desk ? '22px 28px' : '18px 20px',
+      footPad: desk ? '18px 28px' : '14px 20px',
+      borderL: desk ? '1px solid ' + th.line : '0',
+      borderT: desk ? '0' : '1px solid ' + th.line,
+      viewRef: this.viewRef, fileRef: this.fileRef,
+      langOpts: this.seg([{ v: 'th', l: 'TH' }, { v: 'en', l: 'EN' }], s.lang, th, set('lang')),
+      viewOpts: this.seg([{ v: 'apart', l: t.open }, { v: 'closed', l: t.closed }], s.view, th, set('view')),
+      magD: s.magD, magT: s.magT,
+      sideOpts: this.seg2([{ v: 'left', l: t.sLeft }, { v: 'right', l: t.sRight }, { v: 'back', l: t.sBack }, { v: 'front', l: t.sFront }], s.hingeSide, th, v => this.setState({ hingeSide: v })),
+      cornerOpts: this.seg2([{ v: 'bl', l: t.cBL }, { v: 'fl', l: t.cFL }, { v: 'br', l: t.cBR }, { v: 'fr', l: t.cFR }], s.cornerPos, th, v => this.setState({ cornerPos: v })),
+      setMagD: e => this.setState({ magD: e.target.value }), setMagT: e => this.setState({ magT: e.target.value }),
+      modeList: this.MODES(t).map(m => { const sel = m.v === s.mode; return { label: m.l, hint: m.h, sel, magSel: sel && m.v === 'magnet', hingeSel: sel && m.v === 'hinge', cornerSel: sel && m.v === 'corner', on: () => this.setState({ mode: m.v }), fg: sel ? th.ink : th.muted, ring: sel ? th.ink : th.muted, fill: sel ? th.ink : 'transparent', dot: sel ? '2.5px' : '0' }; }),
+      shapeOpts: this.seg([{ v: 'ellipse', l: t.round }, { v: 'rect', l: t.square }, { v: 'auto', l: t.auto }], s.shape, th, v => this.setState({ shape: v }, () => this.applyAuto())),
+      reliefOpts: this.seg([{ v: 'high', l: t.high }, { v: 'low', l: t.low }, { v: 'mix', l: t.mix }], relief, th, v => this.setState({ relief: v === 'low' ? 'deboss' : v === 'mix' ? 'mixed' : 'emboss' })),
+      reliefHint: relief === 'low' ? t.lowHint : relief === 'mix' ? t.mixHint : t.highHint,
+      isMixed: relief === 'mix', notice: !!s.notice && relief === 'mix' && !!s.fileName, depth2In: s.depth2In, previewRef: this.previewRef,
+      setDepth2In: e => { const v = e.target.value, n = parseFloat(v); this.setState({ depth2In: v, ...(!isNaN(n) && n >= 0.2 && n <= 3 ? { depth2: n } : {}) }); },
+      pickPrev: e => {
+        if (!this.E || !this.art) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        const i = this.E.pickTone(this.art, this.pParams(), (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+        if (i >= 0) this.setState({ toneSel: i });
+      },
+      toneRows: (() => {
+        if (relief !== 'mix' || !this.E || !this.art) return [];
+        const list = this.E.toneInfo(this.art, this.pParams()), res = this.tonesRes();
+        return list.map((tn, i) => { const v = res[i], off = v.m === 'off'; return {
+          hex: tn.hex, name: `${t.tone} ${i + 1}`, rowBg: s.toneSel === i ? th.well : 'transparent',
+          select: () => this.setState({ toneSel: i }),
+          opts: this.seg([{ v: 'off', l: t.tOff }, { v: 'up', l: t.tUp }, { v: 'down', l: t.tDown }], v.m, th, m => this.setTone(i, { m })),
+          d: off ? '' : String(v.d), off, dFg: off ? th.muted : th.ink,
+          setD: e => { const n = parseFloat(e.target.value); if (!isNaN(n) && n > 0 && n <= 3) this.setTone(i, { d: n }); }
+        }; });
+      })(),
+      guide: s.guide, openGuide: () => this.setState({ guide: true }),
+      closeGuide: () => { try { localStorage.setItem('sceau.guideSeen', '1'); } catch (e) {} this.setState({ guide: false }); },
+      guideSteps: t.steps.map((x, i) => ({ n: String(i + 1), title: x[0], body: x[1] })),
+      ...(() => {
+        const pf = this.profEff() === 'flat' ? 0.9 : s.profile === 'dome' ? 1.1 : 1;
+        const rec = Math.round(Math.min(3, s.paper * 3 * pf) * 20) / 20, max = Math.round(Math.min(3, s.paper * 4 * pf) * 20) / 20;
+        const over = s.depth > max + 0.001, low = s.depth < rec * 0.6;
+        return {
+          recLine: `${t.rec} ${rec.toFixed(2)} mm · ${t.recMax} ${max.toFixed(2)} mm`,
+          recSub: over ? t.recOver : low ? t.recLow : `${t.recFor} ${s.paper.toFixed(2)} mm`,
+          recColor: over ? '#A4532F' : th.muted,
+          recOff: Math.abs(s.depth - rec) > 0.04,
+          useRec: () => this.setState({ depth: rec, depthIn: rec.toFixed(2) })
+        };
+      })(),
+      isAuto: s.shape === 'auto', W: s.W, H: s.H, depthIn: s.depthIn,
+      setW: e => {
+        const v = e.target.value, n = parseFloat(v);
+        if (s.shape === 'auto') { this.setState({ W: v }); if (!isNaN(n) && n >= 10) this.applyAuto(Math.min(120, n)); return; }
+        const ratio = this.num(s.H, 38) / this.num(s.W, 38);
+        this.setState({ W: v, ...(s.lock && !isNaN(n) && n >= 10 && n <= 120 ? { H: Math.round(Math.min(120, Math.max(10, n * ratio)) * 2) / 2 } : {}) });
+      },
+      setH: e => {
+        const v = e.target.value, n = parseFloat(v), lk = s.lock || s.shape === 'auto';
+        const ratio = this.num(s.W, 38) / this.num(s.H, 38);
+        this.setState({ H: v, ...(lk && !isNaN(n) && n >= 10 && n <= 120 ? { W: Math.round(Math.min(120, Math.max(10, n * ratio)) * 2) / 2 } : {}) });
+      },
+      toggleLock: () => this.setState({ lock: !s.lock }),
+      lockOn: s.lock || s.shape === 'auto', lockOff: !(s.lock || s.shape === 'auto'),
+      lockColor: (s.lock || s.shape === 'auto') ? th.ink : th.muted,
+      lockTitle: t.lock,
+      setDepthIn: e => { const v = e.target.value, n = parseFloat(v); this.setState({ depthIn: v, ...(!isNaN(n) && n >= 0.2 && n <= 3 ? { depth: n } : {}) }); },
+      serifLock: this.serifLock(), serifNote: s.lang === 'th' ? 'ฟอนต์มีเชิง (Serif) มีเส้นบางมาก จึงใช้ได้เฉพาะหน้าตัด เพื่อให้เส้นบางพิมพ์ออกครบ' : 'Serif fonts have very thin strokes, so only the straight edge is available to keep them printable',
+      profileOpts: profiles.map(p => {
+        const lock = this.serifLock(), on = p.v === this.profEff(), dis = lock && p.v !== 'flat';
+        return { label: p.l, d: p.d, on: () => { if (!dis) this.setState({ profile: p.v }); }, bg: on ? th.chip : 'transparent', fg: on ? th.ink : th.muted, border: on ? th.ink : th.line, op: dis ? '0.35' : '1', cur: dis ? 'not-allowed' : 'pointer' };
+      }),
+      baseOpts: this.BASES.map(b => ({ hex: b.hex, label: b[s.lang], on: () => this.setState({ base: b.id }), ring: b.id === s.base ? `0 0 0 3px ${th.ring}, 0 0 0 4.5px ${th.ink}` : 'none' })),
+      baseName: base[s.lang],
+      toggleMark: () => this.setState({ backMark: !s.backMark }), markLabel: s.backMark ? (s.lang === 'th' ? 'เปิด' : 'On') : (s.lang === 'th' ? 'ปิด' : 'Off'), markTrack: s.backMark ? th.ink : th.line, markKnob: s.backMark ? '16px' : '2px',
+      depth: s.depth, paper: s.paper, qty: s.qty,
+      depthStr: s.depth.toFixed(2) + ' mm',
+      paperStr: `${s.paper.toFixed(2)} mm · ≈${gsm} ${t.gsm}`,
+      specLine: `${this.num(s.W, 38)} × ${this.num(s.H, 38)} mm · ${t.relief} ${s.depth.toFixed(2)} mm · ${t.paper} ${s.paper.toFixed(2)} mm`,
+      hasFile: !!s.fileName, fileName: s.fileName, showText: !s.fileName,
+      hasDwg: !!s.dwg, dwgMsg: `${s.dwg || ''} — ${t.dwg}`,
+      dropBorder: s.drag ? th.accent : th.line,
+      dropBg: s.drag ? th.well : 'transparent',
+      openFile: () => this.fileRef.current && this.fileRef.current.click(),
+      pickFile: e => { this.loadFile(e.target.files[0]); e.target.value = ''; },
+      dragOver: e => { e.preventDefault(); if (!s.drag) this.setState({ drag: true }); },
+      dragLeave: () => this.setState({ drag: false }),
+      drop: e => { e.preventDefault(); this.setState({ drag: false }); this.loadFile(e.dataTransfer.files[0]); },
+      clearFile: () => { this.setState({ fileName: null, toggles: '' }, () => { this.rebuildText(); this.applyAuto(); this.forceUpdate(); }); },
+      ...(() => {
+        const ai = Math.min(s.active, s.lines.length - 1), cur = s.lines[ai];
+        const info = this.E && this.art && this.art.isText && this.E.textInfo(this.art, this.pParams()), li = info && info.lines[ai];
+        const f1 = v => (v == null ? '' : v.toFixed(1)), th_ = s.lang === 'th';
+        return {
+          lineRows: s.lines.map((l, j) => { const f = this.F(l.font), on = j === ai; return {
+            num: String(j + 1), text: l.text, css: f.css, w: String(f.w), canDel: s.lines.length > 1,
+            numBg: on ? th.ink : th.well, numFg: on ? th.bg : th.muted, border: on ? th.ink : th.line,
+            focus: () => { if (s.active !== j) this.setState({ active: j }); },
+            set: e => { const v = e.target.value; this.setState({ active: j }, () => this.setLine({ text: v }, true)); },
+            del: () => { const lines = s.lines.filter((_, k) => k !== j); this.setState({ lines, active: Math.max(0, Math.min(ai >= j ? ai - 1 : ai, lines.length - 1)), toggles: '' }, () => { this.rebuildText(); this.applyAuto(); this.forceUpdate(); }); }
+          }; }),
+          canAddLine: s.lines.length < 4,
+          addLine: () => { const lines = [...s.lines, { text: '', font: cur.font, by: null, mm: '', track: 0 }]; this.setState({ lines, active: lines.length - 1 }); },
+          lineTitle: `${t.lineN} ${ai + 1}${cur.text ? ' · ' + cur.text : ''}`,
+          lnH: cur.by === 'h' ? cur.mm : cur.by === 'w' ? f1(li && li.hMM) : '',
+          lnW: cur.by === 'w' ? cur.mm : cur.by === 'h' ? f1(li && li.wMM) : '',
+          lnHPh: li ? f1(li.hMM) : '', lnWPh: li ? f1(li.wMM) : '',
+          setLnH: e => { const v = e.target.value; this.setLine(parseFloat(v) > 0 ? { by: 'h', mm: v } : { by: null, mm: '' }); },
+          setLnW: e => { const v = e.target.value; this.setLine(parseFloat(v) > 0 ? { by: 'w', mm: v } : { by: null, mm: '' }); },
+          lnAuto: () => this.setLine({ by: null, mm: '' }),
+          tAutoBg: !cur.by ? th.ink : 'transparent', tAutoFg: !cur.by ? th.bg : th.muted,
+          lnTrack: cur.track, lnTrackStr: (cur.track >= 0 ? '' : '−') + Math.abs(cur.track).toFixed(2) + ' mm',
+          setLnTrack: e => this.setLine({ track: parseFloat(e.target.value) }),
+          tSizeInfo: !li ? '' : (() => { const capped = cur.by && Math.abs((cur.by === 'h' ? li.hMM : li.wMM) - parseFloat(cur.mm)) > 0.05; return `${capped ? (th_ ? 'ถูกจำกัดให้พอดีกรอบ · ' : 'Capped to fit · ') : ''}${th_ ? 'ได้จริง' : 'Actual'} ${f1(li.hMM)} × ${f1(li.wMM)} mm · ${th_ ? 'พื้นที่สูงสุด' : 'max area'} ${f1(info.maxHmm)} × ${f1(info.maxWmm)} mm`; })(),
+          fontGroups: [['serif', t.gSerif], ['sans', t.gSans], ['script', t.gScript]].map(([g, label]) => ({ label, items: this.FONTS.filter(f => f.g === g).map(f => { const on = f.id === cur.font; return { label: f.l, css: f.css, w: String(f.w), on: () => this.setLine({ font: f.id }, true), bg: on ? th.chip : 'transparent', fg: on ? th.ink : th.muted, border: on ? th.ink : th.line }; }) }))
+        };
+      })(),
+      frameOpts: this.seg([{ v: 'none', l: t.fNone }, { v: 'fine', l: t.fFine }, { v: 'double', l: t.fDouble }, { v: 'beaded', l: t.fBeaded }, { v: 'wax', l: t.fWax }], s.frame, th, v => { this.rebuildText(v); this.setState({ frame: v }, () => this.applyAuto()); }),
+      setDepth: e => this.setState({ depth: parseFloat(e.target.value), depthIn: parseFloat(e.target.value).toFixed(2) }),
+      setPaper: e => this.setState({ paper: parseFloat(e.target.value) }),
+      exportStl: () => this.viewer && this.viewer.exportSTL(this.fnDate() + '_' + (this.fnSafe(s.fileBase) || this.fnDefault())),
+      fnDate: this.fnDate(), fileBase: s.fileBase, fnPh: this.fnDefault(), fnLabel: s.lang === 'th' ? 'ชื่อไฟล์' : 'File name',
+      setFileBase: e => this.setState({ fileBase: e.target.value }),
+      order: s.order, done: s.done, notDone: !s.done,
+      orderTitle: s.done ? t.doneTitle : t.orderTitle,
+      openOrder: () => this.setState({ order: true, done: false, draftThumb: this.viewer ? this.viewer.snapshot(240, th.stage) : '' }),
+      closeOrder: () => this.setState({ order: false }),
+      stop: e => e.stopPropagation(),
+      confirmOrder: async () => {
+        if (!this.fbOk()) { this.setState({ order: false, ordersOpen: true }); return; }
+        try {
+          const id = await this.nextId();
+          const design = {}; for (const k of this.DESIGN_KEYS) design[k] = s[k];
+          await this.addOrder({ id, created: new Date().toISOString(), createdBy: s.user.email, ...s.draft, qty: s.qty, spec: (this._spec || []).map(r => r.k + ': ' + r.v).join(' · '), design, art: this.artData(), thumb: s.draftThumb, pay: 'unpaid', make: 'wait', ship: 'no', tracking: '' });
+          this.setState({ done: true, lastId: id, draft: { customer: '', contact: '', due: '', price: '', note: '' }, qty: 1 });
+        } catch (e) { this.setState({ authErr: e.message }); window.alert(e.message); }
+      },
+      draft: s.draft, draftBg: s.draftThumb ? `url(${s.draftThumb})` : 'none', ot: this.OS[s.lang],
+      dSet: Object.fromEntries(['customer', 'contact', 'due', 'price', 'note'].map(k => [k, e => { const v = e.target.value; this.setState(st => ({ draft: { ...st.draft, [k]: v } })); }])),
+      doneMsg: `${this.OS[s.lang].saved} ${s.lastId}${this.OS[s.lang].savedTail}`,
+      ordersBtn: `${this.OS[s.lang].orders}${s.orders.length ? ' · ' + s.orders.length : ''}`,
+      ...(() => {
+        if (!this.E || !this.art) return { hasStroke: false };
+        const pp = this.pParams(), key = [this.art.id, pp.W, pp.H, pp.shape].join('|');
+        if (this._strokeKey !== key) { this._strokeKey = key; try { this._stroke = this.E.strokeInfo(this.art, pp); } catch (e) { this._stroke = null; } }
+        const si = this._stroke; if (!si) return { hasStroke: false };
+        const w = si.minMM, th_ = s.lang === 'th', tall = s.depth > w * 2;
+        const lvl = w >= 0.8 ? 0 : w >= 0.4 ? 1 : 2;
+        const sub = [
+          [th_ ? 'พิมพ์ FDM หัว 0.4 มม. ได้ ใช้ชั้น 0.1–0.12 มม. เพื่อให้ขอบคม' : 'Fine on FDM with a 0.4 mm nozzle; use 0.1–0.12 mm layers for crisp edges',
+           th_ ? 'บางกว่าหัว 0.4 มม. จะพิมพ์ได้ไม่ครบ ใช้หัว 0.2–0.25 มม. หรือเรซิน หรือขยายขนาดตัวอักษร' : 'Too thin for a 0.4 mm nozzle; use a 0.2–0.25 mm nozzle or resin, or enlarge the text',
+           th_ ? 'บางเกินไปสำหรับ FDM ควรพิมพ์เรซิน หรือขยายขนาด/เปลี่ยนเป็นฟอนต์ที่เส้นหนาขึ้น' : 'Too thin for FDM; print in resin, or enlarge / pick a heavier font'][lvl],
+          tall ? (th_ ? `ลายสูง ${s.depth.toFixed(2)} มม. เกิน 2 เท่าของเส้นที่บางสุด อาจหักง่าย ลองลดความนูนหรือใช้ขอบมน` : `Relief ${s.depth.toFixed(2)} mm is over twice the thinnest stroke and may snap; lower it or use a rounded edge`) : ''
+        ].filter(Boolean).join(' · ');
+        return { hasStroke: true, strokeDot: lvl === 0 && !tall ? '#5E8A5A' : lvl === 2 ? th.accent : '#C9962E', strokeLine: `${th_ ? 'เส้นที่บางที่สุด' : 'Thinnest stroke'} ≈ ${w.toFixed(2)} mm · ${th_ ? 'ความนูน' : 'relief'} ${s.depth.toFixed(2)} mm`, strokeSub: sub };
+      })(),
+      ordersOpen: s.ordersOpen,
+      saveLabel: s.role ? this.OS[s.lang].save : (s.lang === 'th' ? 'ลงชื่อเข้าใช้เพื่อบันทึก' : 'Sign in to save'),
+      openOrders: () => { this.setState({ ordersOpen: true, order: false }); if (this.fbCfg()) this.fbInit(); },
+      ...(() => {
+        const ot = this.OS[s.lang], cfg = !!this.fbCfg(), member = !!s.role, admin = s.role === 'admin';
+        const gateSetup = !cfg, gateLogin = cfg && !member;
+        return {
+          gateSetup, gateLogin, isMember: member, isAdmin: admin, hasUser: !!s.user,
+          showList: member && (s.ordTab === 'orders' || !admin), showMembers: member && admin && s.ordTab === 'members',
+          userLine: s.user ? s.user.email + (admin ? ' · ' + ot.rAdmin : member ? '' : '') : '',
+          gateMsg: !s.fbOn || !s.authReady ? ot.connecting : !s.user ? ot.loginMsg : ot.noAccess.replace('{e}', s.user.email),
+          showSignIn: s.fbOn && s.authReady && !s.user, authErr: s.authErr,
+          signIn: async () => { const fb = await this.fbInit(); if (!fb) return; try { await fb.U.signInWithPopup(fb.auth, new fb.U.GoogleAuthProvider()); } catch (e) { this.setState({ authErr: e.message }); } },
+          signOut: () => this.fb && this.fb.U.signOut(this.fb.auth),
+          resetCfg: () => { if (!window.confirm(ot.resetQ)) return; try { localStorage.removeItem('sceau.fb'); } catch (e) {} window.location.reload(); },
+          ordTabs: this.seg([{ v: 'orders', l: ot.tabOrders }, { v: 'members', l: ot.tabMembers }], s.ordTab, th, v => this.setState({ ordTab: v })),
+          fbSteps: ot.fbSteps.map((x, i) => ({ n: String(i + 1), x })),
+          ownerIn: s.ownerIn, setOwnerIn: e => this.setState({ ownerIn: e.target.value }),
+          cfgIn: s.cfgIn, setCfgIn: e => this.setState({ cfgIn: e.target.value, cfgErr: false }), cfgErr: s.cfgErr,
+          cfgPh: "const firebaseConfig = {\n  apiKey: \"…\",\n  authDomain: \"….firebaseapp.com\",\n  projectId: \"…\",\n  …\n};",
+          hostLine: (s.lang === 'th' ? 'โดเมนของแอพนี้: ' : 'This app’s domain: ') + window.location.hostname,
+          copyRulesLabel: s.copied ? ot.copied : ot.copyRules,
+          copyRules: () => navigator.clipboard.writeText(this.rulesText(s.ownerIn.trim())).then(() => { this.setState({ copied: true }); setTimeout(() => this.setState({ copied: false }), 2000); }),
+          saveCfg: () => {
+            const c = this.parseCfg(s.cfgIn), owner = s.ownerIn.trim().toLowerCase();
+            if (!c || !/@/.test(owner)) { this.setState({ cfgErr: true }); return; }
+            try { localStorage.setItem('sceau.fb', JSON.stringify({ ...c, owner })); } catch (e) {}
+            this.forceUpdate(); this.fbInit();
+          },
+          newEmail: s.newEmail, setNewEmail: e => this.setState({ newEmail: e.target.value }),
+          newRoleOpts: this.seg([{ v: 'staff', l: ot.rStaff }, { v: 'admin', l: ot.rAdmin }], s.newRole, th, v => this.setState({ newRole: v })),
+          addMember: async () => {
+            const em = s.newEmail.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+$/.test(em) || !this.fbOk()) return;
+            const { F, db } = this.fb;
+            try { await F.setDoc(F.doc(db, 'members', em), { role: s.newRole, addedBy: s.user.email, addedAt: new Date().toISOString() }); this.setState({ newEmail: '' }); } catch (e) { window.alert(e.message); }
+          },
+          memberRows: [...(this.fb && this.fb.owner && !s.members.some(m => m.email === this.fb.owner) ? [{ email: this.fb.owner, role: 'admin', owner: true }] : []), ...s.members].map(m => {
+            const isOwner = m.owner || (this.fb && m.email === this.fb.owner), self = s.user && m.email === s.user.email;
+            return {
+              email: m.email, sub: isOwner ? ot.ownerTag : m.addedBy ? `${ot.addedBy} ${m.addedBy}` : '',
+              roleOpts: this.seg([{ v: 'staff', l: ot.rStaff }, { v: 'admin', l: ot.rAdmin }], m.role, th, v => { if (isOwner || !this.fbOk()) return; const { F, db } = this.fb; F.updateDoc(F.doc(db, 'members', m.email), { role: v }).catch(e => window.alert(e.message)); }),
+              canDel: !isOwner && !self,
+              del: () => { if (!window.confirm(ot.delMemberQ.replace('{e}', m.email))) return; const { F, db } = this.fb; F.deleteDoc(F.doc(db, 'members', m.email)).catch(e => window.alert(e.message)); }
+            };
+          }),
+          hasLocal: member && s.localCount > 0, localMsg: ot.localMsg.replace('{n}', s.localCount),
+          importLocal: async () => {
+            let list = []; try { list = JSON.parse(localStorage.getItem('sceau.orders') || '[]'); } catch (e) {}
+            const { F, db } = this.fb; let maxN = 0;
+            for (const o of list) { const id = 'L-' + o.id; maxN++; await this.addOrder({ ...o, id, legacyId: o.id }); }
+            try { localStorage.removeItem('sceau.orders'); } catch (e) {}
+            this.setState({ localCount: 0 });
+          }
+        };
+      })(),
+      closeOrders: () => this.setState({ ordersOpen: false }),
+      ...(() => {
+        const ot = this.OS[s.lang], loc = s.lang === 'th' ? 'th-TH' : 'en-GB', fd = x => x ? new Date(x).toLocaleDateString(loc, { day: 'numeric', month: 'short' }) : '';
+        const F = { all: () => true, unpaid: o => o.pay !== 'paid', wait: o => o.make === 'wait', making: o => o.make === 'making', toShip: o => o.make === 'made' && o.ship !== 'yes', shipped: o => o.ship === 'yes' };
+        const names = { all: ot.fAll, unpaid: ot.fUnpaid, wait: ot.fWait, making: ot.fMaking, toShip: ot.fToShip, shipped: ot.fShipped };
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        const list = s.orders.filter(F[s.ordFilter] || F.all);
+        const stamp = (o, k, v, at) => this.patchOrder(o.id, { [k]: v, [at]: new Date().toISOString() });
+        return {
+          ordFilters: Object.keys(F).map(k => { const on = k === s.ordFilter; return { label: names[k], n: String(s.orders.filter(F[k]).length), on: () => this.setState({ ordFilter: k }), bg: on ? th.ink : 'transparent', fg: on ? th.panel : th.ink, border: on ? th.ink : th.line }; }),
+          ordSummary: `${s.orders.length} · ${ot.fUnpaid} ${s.orders.filter(F.unpaid).length} · ${ot.fToShip} ${s.orders.filter(F.toShip).length}`,
+          ordEmpty: !list.length,
+          ordRows: list.map(o => {
+            const due = o.due ? new Date(o.due) : null, late = due && due < today && o.ship !== 'yes';
+            return {
+              id: o.id, customer: o.customer || ot.noName, contact: o.contact || '', thumbBg: o.thumb ? `url(${o.thumb})` : 'none',
+              money: `${o.qty} ${ot.pcs}${o.price ? ' · ฿' + Number(o.price).toLocaleString() : ''}`,
+              summary: (o.spec || '') + (o.design && o.design.fileName && !o.art && !o.hasArt ? ' · ' + ot.fileLost : '') + (o.updatedBy ? ' · ' + ot.lastBy + ' ' + o.updatedBy : ''),
+              created: `${ot.created} ${fd(o.created)}`, dueStr: due ? `${late ? ot.overdue : ot.dueIn} ${fd(o.due)}` : '', dueFg: late ? th.accent : th.muted,
+              note: o.note || '', hasNote: !!o.note,
+              paidAt: o.pay !== 'unpaid' && o.payAt ? '· ' + fd(o.payAt) : '', madeAt: o.make !== 'wait' && o.makeAt ? '· ' + fd(o.makeAt) : '', shipAt: o.ship === 'yes' && o.shipAt ? '· ' + fd(o.shipAt) : '',
+              payOpts: this.seg([{ v: 'unpaid', l: ot.unpaid }, { v: 'deposit', l: ot.deposit }, { v: 'paid', l: ot.paid }], o.pay, th, v => stamp(o, 'pay', v, 'payAt')),
+              makeOpts: this.seg([{ v: 'wait', l: ot.wait }, { v: 'making', l: ot.making }, { v: 'made', l: ot.made }], o.make, th, v => stamp(o, 'make', v, 'makeAt')),
+              shipOpts: this.seg([{ v: 'no', l: ot.notShip }, { v: 'yes', l: ot.shipped }], o.ship, th, v => stamp(o, 'ship', v, 'shipAt')),
+              shipped: o.ship === 'yes', tracking: o.tracking || '',
+              setTracking: e => this.patchOrder(o.id, { tracking: e.target.value }, true),
+              open: () => this.loadDesign(o),
+              stl: async () => { await this.loadDesign(o); this.viewer && this.viewer.exportSTL(this.fnDate() + '_' + o.id + (o.customer ? '_' + this.fnSafe(o.customer) : '')); },
+              del: () => { if (!window.confirm(ot.delQ) || !this.fbOk()) return; const { F, db } = this.fb; F.deleteDoc(F.doc(db, 'orders', o.id)).catch(e => window.alert(e.message)); F.deleteDoc(F.doc(db, 'orderArt', o.id)).catch(() => {}); }
+            };
+          }),
+          exportCsv: () => {
+            const head = ['id', 'created', 'customer', 'contact', 'due', 'qty', 'price', 'payment', 'production', 'shipping', 'tracking', 'spec', 'note'];
+            const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+            const rows = s.orders.map(o => [o.id, o.created, o.customer, o.contact, o.due, o.qty, o.price, o.pay, o.make, o.ship, o.tracking, o.spec, o.note].map(q).join(','));
+            const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + [head.join(','), ...rows].join('\n')], { type: 'text/csv' })); a.download = 'sceau-orders.csv'; document.body.appendChild(a); a.click(); a.remove();
+          }
+        };
+      })(),
+      qtyUp: () => this.setState({ qty: Math.min(99, s.qty + 1) }),
+      qtyDown: () => this.setState({ qty: Math.max(1, s.qty - 1) }),
+      specRows: this._spec = [
+        { k: t.artwork, v: s.fileName || s.dwg || s.lines.map(l => l.text).filter(Boolean).join(' / ') },
+        { k: t.shape, v: `${s.shape === 'rect' ? t.square : s.shape === 'auto' ? t.auto : t.round} · ${this.num(s.W, 38)} × ${this.num(s.H, 38)} mm` },
+        { k: t.relief, v: relief === 'mix' ? `${t.mix} · ${this.tonesRes().map(v => v.m === 'off' ? '–' : (v.m === 'up' ? '+' : '−') + (+v.d).toFixed(2)).join(' / ')} mm` : `${relief === 'high' ? t.high : t.low} · ${s.depth.toFixed(2)} mm` },
+        { k: t.profile, v: pName },
+        { k: t.mode, v: this.MODES(t).find(m => m.v === s.mode).l },
+        { k: t.paper, v: `${s.paper.toFixed(2)} mm` },
+        { k: t.base, v: base[s.lang] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

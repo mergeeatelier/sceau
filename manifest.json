@@ -1,0 +1,13 @@
+{
+  "name": "Sceau · Emboss stamp studio",
+  "short_name": "Sceau",
+  "start_url": "./EmbossStudio.dc.html",
+  "display": "standalone",
+  "background_color": "#F4F1EA",
+  "theme_color": "#E8E1D1",
+  "icons": [
+    { "src": "logo/sceau-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "logo/sceau-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "logo/sceau-1024.png", "sizes": "1024x1024", "type": "image/png" }
+  ]
+}
