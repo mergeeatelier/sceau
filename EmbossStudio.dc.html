@@ -263,21 +263,6 @@
       </div>
 
       <div style="padding:{{ secPad }};border-bottom:1px solid {{ th.line }};display:flex;flex-direction:column;gap:14px">
-        <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:{{ th.muted }}">{{ t.profile }}</div>
-        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
-          <sc-for list="{{ profileOpts }}" as="o" hint-placeholder-count="3">
-            <button onClick="{{ o.on }}" style="cursor:{{ o.cur }};opacity:{{ o.op }};display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px 12px;border-radius:12px;border:1px solid {{ o.border }};background:{{ o.bg }};color:{{ o.fg }};font:inherit;font-size:12px;transition:all .2s">
-              <svg width="44" height="24" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{ o.d }}"></path></svg>
-              <span>{{ o.label }}</span>
-            </button>
-          </sc-for>
-        </div>
-        <sc-if value="{{ serifLock }}" hint-placeholder-val="{{ false }}">
-          <div style="font-size:12px;line-height:1.6;color:{{ th.muted }};text-wrap:pretty">{{ serifNote }}</div>
-        </sc-if>
-      </div>
-
-      <div style="padding:{{ secPad }};border-bottom:1px solid {{ th.line }};display:flex;flex-direction:column;gap:14px">
         <div style="display:flex;justify-content:space-between;align-items:baseline">
           <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:{{ th.muted }}">{{ t.paper }}</div>
           <div style="font:400 12px 'IBM Plex Mono',monospace">{{ paperStr }}</div>
@@ -286,6 +271,17 @@
         <div style="display:flex;justify-content:space-between;font-size:11px;color:{{ th.muted }}">
           <span>{{ t.thin }}</span><span>{{ t.thick }}</span>
         </div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:6px">
+          <div style="font-size:12px;color:{{ th.muted }}">{{ fitClearL }}</div>
+          <div style="font:400 12px 'IBM Plex Mono',monospace">{{ clearStr }}</div>
+        </div>
+        <input type="range" min="0" max="0.5" step="0.05" value="{{ clear }}" onChange="{{ setClear }}" style="width:100%;margin:0;accent-color:{{ th.accent }}">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:6px">
+          <div style="font-size:12px;color:{{ th.muted }}">{{ fitDraftL }}</div>
+          <div style="font:400 12px 'IBM Plex Mono',monospace">{{ draftStr }}</div>
+        </div>
+        <input type="range" min="0" max="40" step="1" value="{{ drAng }}" onChange="{{ setDraft }}" style="width:100%;margin:0;accent-color:{{ th.accent }}">
+        <div style="font-size:11px;line-height:1.5;color:{{ th.muted }};text-wrap:pretty">{{ fitHint }}</div>
       </div>
 
       <div style="padding:{{ secPad }};display:flex;flex-direction:column;gap:14px">
@@ -550,7 +546,7 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;layout&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;auto&quot;,&quot;desktop&quot;,&quot;mobile&quot;],&quot;default&quot;:&quot;auto&quot;,&quot;tsType&quot;:&quot;'auto'|'desktop'|'mobile'&quot;},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ivory&quot;,&quot;noir&quot;],&quot;default&quot;:&quot;ivory&quot;,&quot;tsType&quot;:&quot;'ivory'|'noir'&quot;}}">
 class Component extends DCLogic {
-  state = { lang: 'th', lines: [{ text: 'Sceau', font: 'cormorant', by: null, mm: '', track: 0 }], active: 0, frame: 'double', fileName: null, fileBase: '', backMark: true, dwg: null, shape: 'ellipse', W: 38, H: 38, depthIn: '1.00', depth: 1.0, profile: 'round', paper: 0.25, base: 'terracotta', view: 'apart', mode: 'hinge', lock: true, relief: 'emboss', magD: '5', magT: '2', hingeSide: 'back', cornerPos: 'fl', toneSet: [], toneSel: -1, orders: [], ordersOpen: false, user: null, role: null, authReady: false, authErr: '', fbOn: false, members: [], ordTab: 'orders', newEmail: '', newRole: 'staff', cfgIn: '', ownerIn: '', cfgErr: false, copied: false, localCount: 0, ordFilter: 'all', draft: { customer: '', contact: '', due: '', price: '', note: '' }, draftThumb: '', lastId: '', depth2: 0.5, depth2In: '0.50', toggles: '', guide: false, order: false, done: false, qty: 1, drag: false };
+  state = { clear: 0.15, drAng: 25, lang: 'th', lines: [{ text: 'Sceau', font: 'cormorant', by: null, mm: '', track: 0 }], active: 0, frame: 'double', fileName: null, fileBase: '', backMark: true, dwg: null, shape: 'ellipse', W: 38, H: 38, depthIn: '1.00', depth: 1.0, profile: 'round', paper: 0.25, base: 'terracotta', view: 'apart', mode: 'hinge', lock: true, relief: 'emboss', magD: '5', magT: '2', hingeSide: 'back', cornerPos: 'fl', toneSet: [], toneSel: -1, orders: [], ordersOpen: false, user: null, role: null, authReady: false, authErr: '', fbOn: false, members: [], ordTab: 'orders', newEmail: '', newRole: 'staff', cfgIn: '', ownerIn: '', cfgErr: false, copied: false, localCount: 0, ordFilter: 'all', draft: { customer: '', contact: '', due: '', price: '', note: '' }, draftThumb: '', lastId: '', depth2: 0.5, depth2In: '0.50', toggles: '', guide: false, order: false, done: false, qty: 1, drag: false };
   viewRef = React.createRef();
   fileRef = React.createRef();
 
@@ -625,7 +621,7 @@ class Component extends DCLogic {
   push() {
     if (!this.viewer || !this.art) return;
     const s = this.state, th = this.theme(), t = this.STR[s.lang];
-    this.viewer.update({ art: this.art, W: this.num(s.W, 38), H: this.num(s.H, 38), backMark: s.backMark, depth: s.depth, profile: this.profEff(), paper: s.paper, view: s.view, mode: s.mode, relief: s.relief, tones: s.relief === 'mixed' ? this.tonesRes() : null, hingeSide: s.hingeSide, cornerPos: s.cornerPos, magD: Math.min(15, Math.max(2, parseFloat(s.magD) || 5)), magT: Math.min(4.5, Math.max(0.5, parseFloat(s.magT) || 2)), shape: s.shape === 'rect' ? 'rect' : 'ellipse', faceColor: th.face, baseColor: this.BASES.find(b => b.id === s.base).hex, labels: { male: s.relief === 'deboss' ? t.female : t.male, female: s.relief === 'deboss' ? t.male : t.female, color: th.muted } });
+    this.viewer.update({ art: this.art, W: this.num(s.W, 38), H: this.num(s.H, 38), backMark: s.backMark, depth: s.depth, profile: this.profEff(), paper: s.paper, clear: s.clear, draftDeg: s.drAng ?? 25, view: s.view, mode: s.mode, relief: s.relief, tones: s.relief === 'mixed' ? this.tonesRes() : null, hingeSide: s.hingeSide, cornerPos: s.cornerPos, magD: Math.min(15, Math.max(2, parseFloat(s.magD) || 5)), magT: Math.min(4.5, Math.max(0.5, parseFloat(s.magT) || 2)), shape: s.shape === 'rect' ? 'rect' : 'ellipse', faceColor: th.face, baseColor: this.BASES.find(b => b.id === s.base).hex, labels: { male: s.relief === 'deboss' ? t.female : t.male, female: s.relief === 'deboss' ? t.male : t.female, color: th.muted } });
   }
 
   async loadFile(f) {
@@ -646,7 +642,7 @@ class Component extends DCLogic {
     th: { orders: 'รายการผลิต', customer: 'ชื่อลูกค้า', contact: 'ติดต่อ', contactPh: 'โทร / LINE / อีเมล', due: 'กำหนดส่ง', price: 'ราคา (บาท)', note: 'หมายเหตุ', notePh: 'ที่อยู่จัดส่ง วัสดุ สี หรือรายละเอียดอื่น', save: 'บันทึกรายการ', viewList: 'ดูรายการผลิต', listTitle: 'รายการผลิต', csv: 'ส่งออก CSV', back: 'กลับไปออกแบบ', empty: 'ยังไม่มีรายการ', sPay: 'ชำระเงิน', sMake: 'การผลิต', sShip: 'จัดส่ง', unpaid: 'ยังไม่ชำระ', deposit: 'มัดจำ', paid: 'ชำระครบ', wait: 'รอผลิต', making: 'กำลังผลิต', made: 'เสร็จ', notShip: 'ยังไม่ส่ง', shipped: 'ส่งแล้ว', tracking: 'เลขพัสดุ', signIn: 'ลงชื่อเข้าใช้ด้วย Google', signOut: 'ออกจากระบบ', switchAcc: 'ใช้บัญชีอื่น', connecting: 'กำลังเชื่อมต่อ…', loginMsg: 'แอพนี้ใช้ได้เฉพาะทีมที่ได้รับอนุญาต', noAccess: 'บัญชี {e} ยังไม่ได้รับอนุญาต ติดต่อผู้ดูแลให้เพิ่มอีเมลนี้ แล้วลงชื่อเข้าใช้ใหม่', resetCfg: 'ตั้งค่าการเชื่อมต่อใหม่', resetQ: 'ลบการตั้งค่า Firebase บนเครื่องนี้?', tabOrders: 'รายการ', tabMembers: 'ผู้ใช้งาน', rStaff: 'พนักงาน', rAdmin: 'ผู้ดูแล', addMember: 'เพิ่ม', ownerTag: 'เจ้าของระบบ', addedBy: 'เพิ่มโดย', delMemberQ: 'ลบสิทธิ์ของ {e}?', membersIntro: 'เฉพาะอีเมลในรายการนี้ที่เข้าใช้รายการผลิตได้ พนักงานดูและแก้รายการได้ ผู้ดูแลเพิ่มหรือลบผู้ใช้ได้ด้วย', localMsg: 'มี {n} รายการที่บันทึกไว้ในเครื่องนี้ก่อนเชื่อมระบบ', importLocal: 'นำเข้า', lastBy: 'แก้ล่าสุดโดย', setupTitle: 'ตั้งค่าครั้งแรก (ผู้ดูแล)', setupIntro: 'รายการผลิตเก็บใน Firebase ของคุณเอง ทีมลงชื่อเข้าใช้ด้วย Google และต้องได้รับอนุญาตจากผู้ดูแลก่อน ทำขั้นตอนนี้ครั้งเดียว', ownerEmail: 'อีเมล Google ของเจ้าของระบบ (ผู้ดูแลคนแรก)', copyRules: 'คัดลอกกฎความปลอดภัย', copied: 'คัดลอกแล้ว', cfgBad: 'อ่าน firebaseConfig ไม่ได้ หรือยังไม่ได้ใส่อีเมลเจ้าของระบบ', saveCfg: 'บันทึกและเชื่อมต่อ', fbSteps: ['เปิด console.firebase.google.com แล้วสร้างโปรเจกต์ใหม่ (ปิด Google Analytics ได้)', 'เมนูซ้าย Security → Authentication → Get started → แท็บ Sign-in method → เปิด Google (เมนูแบบเก่าอยู่ใต้ Build)', 'Authentication → แท็บ Settings → Authorized domains → เพิ่มโดเมนของแอพนี้ (ดูด้านล่าง)', 'เมนูซ้าย Databases & Storage → Firestore → Create database → เลือก production mode', 'ใส่อีเมลเจ้าของระบบด้านล่าง กด "คัดลอกกฎความปลอดภัย" แล้ววางในแท็บ Rules ของ Firestore กด Publish', 'Project settings → Your apps → กดไอคอน </> สร้าง Web app → คัดลอก firebaseConfig มาวางด้านล่าง'], openDesign: 'เปิดแบบนี้', del: 'ลบ', delQ: 'ลบรายการนี้?', fAll: 'ทั้งหมด', fUnpaid: 'ยังไม่ชำระ', fWait: 'รอผลิต', fMaking: 'กำลังผลิต', fToShip: 'รอส่ง', fShipped: 'ส่งแล้ว', dueIn: 'ส่งภายใน', overdue: 'เลยกำหนด', created: 'สร้าง', noName: 'ไม่ระบุชื่อ', saved: 'บันทึกเป็น', savedTail: 'แล้ว ติดตามสถานะการชำระ การผลิต และการจัดส่งได้ในรายการผลิต', pcs: 'ชิ้น', fileLost: 'ไฟล์ภาพไม่ได้บันทึก' },
     en: { orders: 'Orders', customer: 'Customer', contact: 'Contact', contactPh: 'Phone / LINE / email', due: 'Due date', price: 'Price (THB)', note: 'Notes', notePh: 'Shipping address, material, colour, other details', save: 'Save order', viewList: 'View orders', listTitle: 'Production orders', csv: 'Export CSV', back: 'Back to design', empty: 'No orders yet', sPay: 'Payment', sMake: 'Production', sShip: 'Shipping', unpaid: 'Unpaid', deposit: 'Deposit', paid: 'Paid', wait: 'Queued', making: 'In production', made: 'Done', notShip: 'Not shipped', shipped: 'Shipped', tracking: 'Tracking no.', signIn: 'Sign in with Google', signOut: 'Sign out', switchAcc: 'Use another account', connecting: 'Connecting…', loginMsg: 'This app is for approved team members only.', noAccess: '{e} is not approved yet. Ask an admin to add this email, then sign in again.', resetCfg: 'Reset connection settings', resetQ: 'Remove Firebase settings from this device?', tabOrders: 'Orders', tabMembers: 'Users', rStaff: 'Staff', rAdmin: 'Admin', addMember: 'Add', ownerTag: 'Owner', addedBy: 'Added by', delMemberQ: 'Remove access for {e}?', membersIntro: 'Only emails on this list can open Orders. Staff can view and edit orders; admins can also add or remove users.', localMsg: '{n} orders were saved on this device before connecting', importLocal: 'Import', lastBy: 'last edited by', setupTitle: 'First-time setup (admin)', setupIntro: 'Orders live in your own Firebase project. The team signs in with Google and must be approved by an admin. Do this once.', ownerEmail: 'Owner’s Google email (first admin)', copyRules: 'Copy security rules', copied: 'Copied', cfgBad: 'Could not read firebaseConfig, or the owner email is missing', saveCfg: 'Save & connect', fbSteps: ['Open console.firebase.google.com and create a project (Analytics can be off)', 'Left menu Security → Authentication → Get started → Sign-in method → enable Google (older consoles: under Build)', 'Authentication → Settings tab → Authorized domains → add this app’s domain (below)', 'Left menu Databases & Storage → Firestore → Create database → production mode', 'Enter the owner email below, click "Copy security rules", paste into Firestore → Rules, Publish', 'Project settings → Your apps → </> Web app → copy firebaseConfig and paste below'], openDesign: 'Open design', del: 'Delete', delQ: 'Delete this order?', fAll: 'All', fUnpaid: 'Unpaid', fWait: 'Queued', fMaking: 'In production', fToShip: 'To ship', fShipped: 'Shipped', dueIn: 'Due', overdue: 'Overdue', created: 'Created', noName: 'No name', saved: 'Saved as', savedTail: '. Track payment, production and shipping in Orders.', pcs: 'pcs', fileLost: 'image file not saved' }
   };
-  DESIGN_KEYS = ['lines', 'frame', 'shape', 'W', 'H', 'depthIn', 'depth', 'profile', 'paper', 'base', 'mode', 'relief', 'magD', 'magT', 'hingeSide', 'cornerPos', 'toneSet', 'depth2', 'depth2In', 'fileName', 'backMark'];
+  DESIGN_KEYS = ['lines', 'frame', 'shape', 'W', 'H', 'depthIn', 'depth', 'profile', 'paper', 'clear', 'drAng', 'base', 'mode', 'relief', 'magD', 'magT', 'hingeSide', 'cornerPos', 'toneSet', 'depth2', 'depth2In', 'fileName', 'backMark'];
   // ---- Firebase: Google sign-in + Firestore, access limited to emails in /members ----
   FIREBASE = { apiKey: 'AIzaSyCAVN2kCQrlFsBb45YetSmfe_gIlOJptM0', authDomain: 'sceau-f3c69.firebaseapp.com', projectId: 'sceau-f3c69', storageBucket: 'sceau-f3c69.firebasestorage.app', messagingSenderId: '32454239269', appId: '1:32454239269:web:2aa7a42190de9b2eb20bcc', owner: 'mergee.atelier@gmail.com' }; // optional: paste firebaseConfig here (plus owner: 'you@gmail.com') so every device is pre-configured
   fbCfg() { if (this.FIREBASE) return this.FIREBASE; try { return JSON.parse(localStorage.getItem('sceau.fb') || 'null'); } catch (e) { return null; } }
@@ -696,6 +692,12 @@ service cloud.firestore {
     this.unsubs.push(F.onSnapshot(F.query(F.collection(db, 'orders'), F.orderBy('created', 'desc')), snap => this.setState({ orders: snap.docs.map(d => d.data()) }), err => this.setState({ authErr: err.message })));
     if (role === 'admin') this.unsubs.push(F.onSnapshot(F.collection(db, 'members'), snap => this.setState({ members: snap.docs.map(d => ({ email: d.id, ...d.data() })) })));
   }
+  errMsg(e) {
+    if (e && e.code === 'permission-denied') return this.state.lang === 'th'
+      ? 'Firestore ไม่อนุญาต (permission-denied)\nตรวจว่าวางกฎความปลอดภัยในแท็บ Rules ของ Firestore และกด Publish แล้ว และกฎมีอีเมล mergee.atelier@gmail.com'
+      : 'Firestore denied the request (permission-denied). Check the Firestore Rules are pasted and published with the owner email.';
+    return (e && e.message) || String(e);
+  }
   fbOk() { return this.fb && this.state.role; }
   stampBy() { return { updatedAt: new Date().toISOString(), updatedBy: this.state.user ? this.state.user.email : '' }; }
   async nextId() {
@@ -732,7 +734,7 @@ service cloud.firestore {
     }));
   }
   serifLock() { const s = this.state; return !s.fileName && s.lines.some(l => l.text && this.F(l.font).g === 'serif'); }
-  profEff() { return this.serifLock() ? 'flat' : this.state.profile; }
+  profEff() { return 'flat'; }
   fnDate() { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}`; }
   fnSafe(x) { return String(x || '').trim().replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '-').slice(0, 60); }
   fnDefault() { const s = this.state; return this.fnSafe(s.fileName ? s.fileName.replace(/\.[^.]+$/, '') : s.lines.map(l => l.text).filter(Boolean).join('-')) || 'sceau'; }
@@ -896,6 +898,11 @@ service cloud.firestore {
       frameOpts: this.seg([{ v: 'none', l: t.fNone }, { v: 'fine', l: t.fFine }, { v: 'double', l: t.fDouble }, { v: 'beaded', l: t.fBeaded }, { v: 'wax', l: t.fWax }], s.frame, th, v => { this.rebuildText(v); this.setState({ frame: v }, () => this.applyAuto()); }),
       setDepth: e => this.setState({ depth: parseFloat(e.target.value), depthIn: parseFloat(e.target.value).toFixed(2) }),
       setPaper: e => this.setState({ paper: parseFloat(e.target.value) }),
+      clear: s.clear, drAng: s.drAng, clearStr: '+' + s.clear.toFixed(2) + ' mm', draftStr: s.drAng + '°',
+      setClear: e => this.setState({ clear: parseFloat(e.target.value) }), setDraft: e => this.setState({ drAng: parseInt(e.target.value, 10) }),
+      fitClearL: s.lang === 'th' ? 'ระยะเผื่อเครื่องพิมพ์' : 'Printer clearance',
+      fitDraftL: s.lang === 'th' ? 'มุมเอียงผนังลาย' : 'Draft angle',
+      fitHint: s.lang === 'th' ? `ช่องด้านข้าง = กระดาษ + ระยะเผื่อ = ${(s.paper + s.clear).toFixed(2)} mm · PLA แนะนำ 0.15 mm` : `Side gap = paper + clearance = ${(s.paper + s.clear).toFixed(2)} mm · PLA: 0.15 mm`,
       exportStl: () => this.viewer && this.viewer.exportSTL(this.fnDate() + '_' + (this.fnSafe(s.fileBase) || this.fnDefault())),
       fnDate: this.fnDate(), fileBase: s.fileBase, fnPh: this.fnDefault(), fnLabel: s.lang === 'th' ? 'ชื่อไฟล์' : 'File name',
       setFileBase: e => this.setState({ fileBase: e.target.value }),
@@ -911,7 +918,7 @@ service cloud.firestore {
           const design = {}; for (const k of this.DESIGN_KEYS) design[k] = s[k];
           await this.addOrder({ id, created: new Date().toISOString(), createdBy: s.user.email, ...s.draft, qty: s.qty, spec: (this._spec || []).map(r => r.k + ': ' + r.v).join(' · '), design, art: this.artData(), thumb: s.draftThumb, pay: 'unpaid', make: 'wait', ship: 'no', tracking: '' });
           this.setState({ done: true, lastId: id, draft: { customer: '', contact: '', due: '', price: '', note: '' }, qty: 1 });
-        } catch (e) { this.setState({ authErr: e.message }); window.alert(e.message); }
+        } catch (e) { this.setState({ authErr: e.message }); window.alert(this.errMsg(e)); }
       },
       draft: s.draft, draftBg: s.draftThumb ? `url(${s.draftThumb})` : 'none', ot: this.OS[s.lang],
       dSet: Object.fromEntries(['customer', 'contact', 'due', 'price', 'note'].map(k => [k, e => { const v = e.target.value; this.setState(st => ({ draft: { ...st.draft, [k]: v } })); }])),
@@ -939,7 +946,7 @@ service cloud.firestore {
         const ot = this.OS[s.lang], cfg = !!this.fbCfg(), member = !!s.role, admin = s.role === 'admin';
         const gateSetup = !cfg, gateLogin = cfg && !member;
         return {
-          appGate: cfg && !member, gateSetup, gateLogin, isMember: member, isAdmin: admin, hasUser: !!s.user,
+          appGate: cfg && !member && /github\.io$/.test(location.hostname), gateSetup, gateLogin, isMember: member, isAdmin: admin, hasUser: !!s.user,
           showList: member && (s.ordTab === 'orders' || !admin), showMembers: member && admin && s.ordTab === 'members',
           userLine: s.user ? s.user.email + (admin ? ' · ' + ot.rAdmin : member ? '' : '') : '',
           gateMsg: !s.fbOn || !s.authReady ? ot.connecting : !s.user ? ot.loginMsg : ot.noAccess.replace('{e}', s.user.email),
@@ -966,15 +973,15 @@ service cloud.firestore {
           addMember: async () => {
             const em = s.newEmail.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+$/.test(em) || !this.fbOk()) return;
             const { F, db } = this.fb;
-            try { await F.setDoc(F.doc(db, 'members', em), { role: s.newRole, addedBy: s.user.email, addedAt: new Date().toISOString() }); this.setState({ newEmail: '' }); } catch (e) { window.alert(e.message); }
+            try { await F.setDoc(F.doc(db, 'members', em), { role: s.newRole, addedBy: s.user.email, addedAt: new Date().toISOString() }); this.setState({ newEmail: '' }); } catch (e) { window.alert(this.errMsg(e)); }
           },
           memberRows: [...(this.fb && this.fb.owner && !s.members.some(m => m.email === this.fb.owner) ? [{ email: this.fb.owner, role: 'admin', owner: true }] : []), ...s.members].map(m => {
             const isOwner = m.owner || (this.fb && m.email === this.fb.owner), self = s.user && m.email === s.user.email;
             return {
               email: m.email, sub: isOwner ? ot.ownerTag : m.addedBy ? `${ot.addedBy} ${m.addedBy}` : '',
-              roleOpts: this.seg([{ v: 'staff', l: ot.rStaff }, { v: 'admin', l: ot.rAdmin }], m.role, th, v => { if (isOwner || !this.fbOk()) return; const { F, db } = this.fb; F.updateDoc(F.doc(db, 'members', m.email), { role: v }).catch(e => window.alert(e.message)); }),
+              roleOpts: this.seg([{ v: 'staff', l: ot.rStaff }, { v: 'admin', l: ot.rAdmin }], m.role, th, v => { if (isOwner || !this.fbOk()) return; const { F, db } = this.fb; F.updateDoc(F.doc(db, 'members', m.email), { role: v }).catch(e => window.alert(this.errMsg(e))); }),
               canDel: !isOwner && !self,
-              del: () => { if (!window.confirm(ot.delMemberQ.replace('{e}', m.email))) return; const { F, db } = this.fb; F.deleteDoc(F.doc(db, 'members', m.email)).catch(e => window.alert(e.message)); }
+              del: () => { if (!window.confirm(ot.delMemberQ.replace('{e}', m.email))) return; const { F, db } = this.fb; F.deleteDoc(F.doc(db, 'members', m.email)).catch(e => window.alert(this.errMsg(e))); }
             };
           }),
           hasLocal: member && s.localCount > 0, localMsg: ot.localMsg.replace('{n}', s.localCount),
@@ -1015,7 +1022,7 @@ service cloud.firestore {
               setTracking: e => this.patchOrder(o.id, { tracking: e.target.value }, true),
               open: () => this.loadDesign(o),
               stl: async () => { await this.loadDesign(o); this.viewer && this.viewer.exportSTL(this.fnDate() + '_' + o.id + (o.customer ? '_' + this.fnSafe(o.customer) : '')); },
-              del: () => { if (!window.confirm(ot.delQ) || !this.fbOk()) return; const { F, db } = this.fb; F.deleteDoc(F.doc(db, 'orders', o.id)).catch(e => window.alert(e.message)); F.deleteDoc(F.doc(db, 'orderArt', o.id)).catch(() => {}); }
+              del: () => { if (!window.confirm(ot.delQ) || !this.fbOk()) return; const { F, db } = this.fb; F.deleteDoc(F.doc(db, 'orders', o.id)).catch(e => window.alert(this.errMsg(e))); F.deleteDoc(F.doc(db, 'orderArt', o.id)).catch(() => {}); }
             };
           }),
           exportCsv: () => {
@@ -1032,8 +1039,11 @@ service cloud.firestore {
         { k: t.artwork, v: s.fileName || s.dwg || s.lines.map(l => l.text).filter(Boolean).join(' / ') },
         { k: t.shape, v: `${s.shape === 'rect' ? t.square : s.shape === 'auto' ? t.auto : t.round} · ${this.num(s.W, 38)} × ${this.num(s.H, 38)} mm` },
         { k: t.relief, v: relief === 'mix' ? `${t.mix} · ${this.tonesRes().map(v => v.m === 'off' ? '–' : (v.m === 'up' ? '+' : '−') + (+v.d).toFixed(2)).join(' / ')} mm` : `${relief === 'high' ? t.high : t.low} · ${s.depth.toFixed(2)} mm` },
-        { k: t.profile, v: pName },
-        { k: t.mode, v: this.MODES(t).find(m => m.v === s.mode).l },
+        ...(s.fileName ? [] : s.lines.filter(l => l.text).map((l, j) => ({ k: (s.lang === 'th' ? 'บรรทัด ' : 'Line ') + (j + 1), v: [`"${l.text}"`, this.F(l.font).l, l.mm ? `${l.mm} mm` : (s.lang === 'th' ? 'สูงอัตโนมัติ' : 'auto height'), l.track ? `${s.lang === 'th' ? 'ระยะห่าง' : 'spacing'} ${(+l.track).toFixed(2)} mm` : ''].filter(Boolean).join(' · ') }))),
+        { k: s.lang === 'th' ? 'กรอบ' : 'Frame', v: ({ none: t.fNone, fine: t.fFine, double: t.fDouble, beaded: t.fBeaded, wax: t.fWax })[s.frame] || s.frame },
+        { k: t.mode, v: [this.MODES(t).find(m => m.v === s.mode).l, s.mode === 'hinge' ? (s.lang === 'th' ? 'ด้าน ' : 'side ') + ({ left: t.sLeft, right: t.sRight, back: t.sBack, front: t.sFront })[s.hingeSide] : s.mode === 'magnet' ? `Ø${s.magD} × ${s.magT} mm` : s.mode === 'corner' ? (s.lang === 'th' ? 'มุม ' : 'corner ') + ({ bl: t.cBL, fl: t.cFL, br: t.cBR, fr: t.cFR })[s.cornerPos] : ''].filter(Boolean).join(' · ') },
+        { k: s.lang === 'th' ? 'ระยะเผื่อ / มุมผนัง' : 'Clearance / draft', v: `+${(+s.clear).toFixed(2)} mm · ${s.drAng}°` },
+        { k: s.lang === 'th' ? 'ลายหลังตัวเมีย' : 'Back mark', v: s.backMark ? (s.lang === 'th' ? 'เปิด' : 'On') : (s.lang === 'th' ? 'ปิด' : 'Off') },
         { k: t.paper, v: `${s.paper.toFixed(2)} mm` },
         { k: t.base, v: base[s.lang] }
       ]

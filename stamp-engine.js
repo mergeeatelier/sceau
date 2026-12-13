@@ -228,6 +228,7 @@ function mask(art, p, Nx, Nz) {
   g.fillStyle = art.invert ? '#000' : '#fff'; g.fillRect(0, 0, cw, ch);
   const ell = p.shape !== 'rect';
   const f = art.fit ?? (art.full ? (ell ? 0.97 : 0.92) : (ell ? 0.68 : 0.86));
+  if (p.inset) { const sx = Math.max(0.5, 1 - (2 * p.inset) / p.W), sz = Math.max(0.5, 1 - (2 * p.inset) / p.H); g.translate(cw / 2, ch / 2); g.scale(sx, sz); g.translate(-cw / 2, -ch / 2); }
   if (art.isText) drawText(g, cw, ch, art, ell, p.W);
   else {
     const w = art.canvas.width, h = art.canvas.height, s = Math.min((cw * f) / w, (ch * f) / h);
@@ -242,21 +243,24 @@ function mask(art, p, Nx, Nz) {
       const X = i * SS + si, Y = j * SS + sj;
       let x = clamp01((0.62 - lum(d, (Y * cw + X) * 4)) / 0.24);
       if (art.invert) x = 1 - x;
-      if (ell) { const ux = (X + 0.5) / cw * 2 - 1, uz = (Y + 0.5) / ch * 2 - 1; if (ux * ux + uz * uz > 0.96) x = 0; }
+      const ux = (X + 0.5) / cw * 2 - 1, uz = (Y + 0.5) / ch * 2 - 1;
+      if (ell && ux * ux + uz * uz > 0.96) x = 0;
+      if (p.rim) { const e = ell ? (1 - Math.hypot(ux, uz)) * Math.min(p.W, p.H) / 2 : Math.min((1 - Math.abs(ux)) * p.W, (1 - Math.abs(uz)) * p.H) / 2; if (e < p.rim) x = 0; }
       acc += x;
     }
     v[j * Nx + i] = acc / n;
   }
+  if (!art.isText) { const b = blur(blur(v, Nx, Nz, 1), Nx, Nz, 1); for (let k = 0; k < v.length; k++) v[k] = clamp01((b[k] - 0.5) * 2.2 + 0.5); }
   return v;
 }
 
 // inside distance (in cells) to the design edge; edge pixels start at their sub-pixel coverage so edges stay smooth
-function distIn(v, Nx, Nz) {
+function distIn(v, Nx, Nz, noBorder) {
   const N = Nx * Nz, INF = 1e9, d = new Float32Array(N);
   for (let k = 0; k < N; k++) d[k] = v[k] < 0.5 ? 0 : INF;
   for (let j = 0; j < Nz; j++) for (let i = 0; i < Nx; i++) {
     const k = j * Nx + i; if (!d[k]) continue;
-    if (i === 0 || j === 0 || i === Nx - 1 || j === Nz - 1 || !d[k - 1] || !d[k + 1] || !d[k - Nx] || !d[k + Nx]) d[k] = Math.max(0.05, v[k] - 0.5);
+    if ((!noBorder && (i === 0 || j === 0 || i === Nx - 1 || j === Nz - 1)) || (i > 0 && !d[k - 1]) || (i < Nx - 1 && !d[k + 1]) || (j > 0 && !d[k - Nx]) || (j < Nz - 1 && !d[k + Nx])) d[k] = Math.max(0.05, v[k] - 0.5);
   }
   const D2 = Math.SQRT2;
   for (let j = 0; j < Nz; j++) for (let i = 0; i < Nx; i++) {
@@ -279,6 +283,50 @@ function maxFilter(d, Nx, Nz, rr) {
   for (let j = 0; j < Nz; j++) for (let i = 0; i < Nx; i++) { let m = 0; for (let y = Math.max(0, j - rr); y <= Math.min(Nz - 1, j + rr); y++) m = Math.max(m, t[y * Nx + i]); o[j * Nx + i] = m; }
   return o;
 }
+// Grow strokes narrower than minW out to minW; wide strokes and counters stay as they are
+function thicken(v, Nx, Nz, cell, minW) {
+  if (!minW) return v;
+  const half = minW / 2 / cell, dIn = distIn(v, Nx, Nz), loc = blur(blur(maxFilter(dIn, Nx, Nz, Math.ceil(half * 2)), Nx, Nz, Math.ceil(half)), Nx, Nz, Math.ceil(half));
+  const inv = new Float32Array(v.length); for (let k = 0; k < v.length; k++) inv[k] = 1 - v[k];
+  const dOut = distIn(inv, Nx, Nz, true), out = new Float32Array(v.length);
+  for (let k = 0; k < v.length; k++) { const grow = half - loc[k]; out[k] = grow > 0 ? Math.max(v[k], clamp01(grow - dOut[k] + 0.5)) : v[k]; }
+  const sm = blur(blur(out, Nx, Nz, 1), Nx, Nz, 1);
+  for (let k = 0; k < sm.length; k++) { const x = clamp01((sm[k] - 0.5) * 2.2 + 0.5); sm[k] = Math.max(v[k], x); }
+  return sm;
+}
+// Female cavity = male height field (mm) offset by a ball of radius t = paper + clearance,
+// shifted so flat areas stay flush: walls clear by ≈t sideways, crown clears by paper. Mouth edge is then rounded.
+function cavity(h, Nx, Nz, cell, paper, tol) {
+  const t = paper + tol, Ri = Math.ceil(t / cell), offs = [];
+  for (let dj = -Ri; dj <= Ri; dj++) for (let di = -Ri; di <= Ri; di++) { const d = Math.hypot(di, dj) * cell; if (d <= t) offs.push(di, dj, Math.sqrt(t * t - d * d) - t); }
+  const o = new Float32Array(Nx * Nz);
+  for (let j = 0; j < Nz; j++) for (let i = 0; i < Nx; i++) {
+    let m = 0;
+    for (let q = 0; q < offs.length; q += 3) { const x = i + offs[q], y = j + offs[q + 1]; if (x < 0 || y < 0 || x >= Nx || y >= Nz) continue; const v = h[y * Nx + x] + offs[q + 2]; if (v > m) m = v; }
+    o[j * Nx + i] = m;
+  }
+  const b = blur(o, Nx, Nz, Math.max(1, 0.15 / cell));
+  for (let k = 0; k < o.length; k++) if (b[k] > o[k]) o[k] = b[k];
+  return o;
+}
+// Draft: the top keeps the design's full width; walls flare outward at the draft angle (thin strokes keep full height).
+// A light blur rounds crown and foot as small fillets.
+function draft(P, v, Nx, Nz, cell, hmm, deg) {
+  if (!deg || hmm <= 0) return P;
+  const run = hmm * Math.tan((deg * Math.PI) / 180), inv = new Float32Array(v.length);
+  for (let k = 0; k < v.length; k++) inv[k] = 1 - v[k];
+  const d = distIn(inv, Nx, Nz, true), out = new Float32Array(P.length);
+  // adaptive: local gap width = 2 × local max of the outside distance. Gaps ≥ 2 mm get the full draft,
+  // narrower gaps get steeper walls, down to vertical at ≤ 0.5 mm, so dividing walls keep full height.
+  const R = Math.max(1, Math.ceil(0.9 / cell)), hg = blur(maxFilter(d, Nx, Nz, R), Nx, Nz, Math.max(1, Math.round(0.2 / cell)));
+  for (let k = 0; k < P.length; k++) {
+    if (!d[k]) { out[k] = P[k]; continue; }
+    const sc = clamp01((2 * hg[k] * cell - 0.5) / 1.5), r = run * sc;
+    if (r <= cell * 0.5) { out[k] = P[k]; continue; }
+    const x = 1 - clamp01((d[k] * cell) / r); out[k] = Math.max(P[k], x * x * (3 - 2 * x));
+  }
+  return blur(out, Nx, Nz, Math.max(1, 0.08 / cell));
+}
 // Blur gives a smooth shoulder, but on strokes narrower than the blur the peak drops below 1.
 // Dividing by the local peak of the blurred field brings every stroke centre back to full height.
 function profile(v, Nx, Nz, prof, cell) {
@@ -286,11 +334,10 @@ function profile(v, Nx, Nz, prof, cell) {
   const round = prof === 'round', r = Math.max(1, (round ? 0.18 : 0.32) / cell);
   let b = blur(blur(v, Nx, Nz, r), Nx, Nz, r);
   if (!round) b = blur(b, Nx, Nz, r);
-  const loc = maxFilter(b, Nx, Nz, Math.max(1, Math.ceil(r * (round ? 2.5 : 3.5))));
   const m = round ? null : blur(v, Nx, Nz, 1), out = new Float32Array(b.length);
   for (let k = 0; k < b.length; k++) {
-    if (loc[k] < 0.02) continue;
-    const n = clamp01(b[k] / loc[k]);
+    if (b[k] < 0.02 || v[k] < 0.02) continue;
+    const n = clamp01(b[k] * 1.15);
     if (round) { const x = clamp01((n - 0.08) / 0.84); out[k] = x * x * (3 - 2 * x); }
     else out[k] = m[k] * Math.pow(clamp01(n * 1.25), 0.55);
   }
@@ -492,14 +539,17 @@ export async function createViewer(el) {
   const camera = new THREE.PerspectiveCamera(28, 1, 1, 3000);
   camera.position.set(0, 100, 120);
   const controls = new Orbit(camera, renderer.domElement);
-  controls.enableDamping = true; controls.enablePan = false;
+  controls.enableDamping = true; controls.enablePan = true; controls.screenSpacePanning = true;
+  controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+  controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+  renderer.domElement.addEventListener('dblclick', () => frame());
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8070, 1.1));
   const key = new THREE.DirectionalLight(0xffffff, 2.6);
   key.position.set(-60, 90, 50); key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
   Object.assign(key.shadow.camera, { left: -130, right: 130, top: 130, bottom: -130, near: 1, far: 400 });
-  key.shadow.bias = -0.0005;
+  key.shadow.bias = -0.0005; key.shadow.normalBias = 0.3;
   scene.add(key);
   const rim = new THREE.DirectionalLight(0xffffff, 0.8); rim.position.set(70, 40, -60); scene.add(rim);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.ShadowMaterial({ opacity: 0.13 }));
@@ -524,11 +574,19 @@ export async function createViewer(el) {
   const lm = mkLabel(), lf = mkLabel();
 
   function surface(Hm, Nx, Nz, W, H, ell, y0, sy, mirror, down) {
-    const pos = new Float32Array(Nx * Nz * 3);
+    const pos = new Float32Array(Nx * Nz * 3), sv = new Float32Array(Nx * Nz);
     for (let j = 0; j < Nz; j++) for (let i = 0; i < Nx; i++) {
       const k = j * Nx + i;
-      let x = (i / (Nx - 1) - 0.5) * W, z = (j / (Nz - 1) - 0.5) * H, y = y0 + Hm[k] * sy;
-      if (ell) { const q = (2 * x / W) ** 2 + (2 * z / H) ** 2; if (q > 1) { const f = 1 / Math.sqrt(q); x *= f; z *= f; y = y0; } }
+      let u = (i / (Nx - 1)) * 2 - 1, v = (j / (Nz - 1)) * 2 - 1, h;
+      if (ell) {
+        // square→disc mapping: grid edge lands exactly on the rim, no folded triangles; height sampled at the mapped point
+        const mu = u * Math.sqrt(1 - (v * v) / 2), mv = v * Math.sqrt(1 - (u * u) / 2); u = mu; v = mv;
+        const fx = ((u + 1) / 2) * (Nx - 1), fz = ((v + 1) / 2) * (Nz - 1), i0 = Math.min(Nx - 2, Math.floor(fx)), j0 = Math.min(Nz - 2, Math.floor(fz)), tx = fx - i0, tz = fz - j0, a = j0 * Nx + i0;
+        h = (Hm[a] * (1 - tx) + Hm[a + 1] * tx) * (1 - tz) + (Hm[a + Nx] * (1 - tx) + Hm[a + Nx + 1] * tx) * tz;
+        if (i === 0 || j === 0 || i === Nx - 1 || j === Nz - 1) h = 0;
+      } else h = Hm[k];
+      sv[k] = h;
+      let x = (u / 2) * W, z = (v / 2) * H, y = y0 + h * sy;
       if (mirror === 'x') x = -x;
       if (mirror === 'z') z = -z;
       pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z;
@@ -543,7 +601,7 @@ export async function createViewer(el) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setIndex(new THREE.BufferAttribute(idx, 1));
-    g.computeVertexNormals();
+    g.computeVertexNormals(); g.userData.sv = sv;
     return g;
   }
   function wall(W, H, ell) {
@@ -552,12 +610,13 @@ export async function createViewer(el) {
     if (!ell) g.rotateY(Math.PI / 4);
     g.scale(1, 1, H / W);
     g.translate(0, -BASE / 2, 0);
-    return new THREE.Mesh(g, baseMat);
+    const out = ell ? g : g.toNonIndexed(); out.computeVertexNormals();
+    const m = new THREE.Mesh(out, baseMat); m.userData.noRecv = true; return m;
   }
   function back(M, Nx, Nz, W, H, ell, mirror) {
     const g = surface(M, Nx, Nz, W, H, ell, -BASE, MARK, mirror, true);
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(Nx * Nz * 3), 3));
-    g.userData.m = M;
+    g.userData.m = g.userData.sv || M;
     return new THREE.Mesh(g, backMat);
   }
   function tubeX(x0, x1, y, z, ro, ri, mat) {
@@ -669,8 +728,9 @@ export async function createViewer(el) {
     const W = p.W, H = p.H, ell = p.shape !== 'rect', hinge = p.mode === 'hinge';
     const th = hinge ? hingeTheta(p) : 0, alongX = Math.abs(Math.sin(th)) < 0.5, fm = hinge ? (alongX ? 'z' : 'x') : 'x';
     const { Nx, Nz, cell } = grid(W, H, res);
-    const r = Math.max(1, p.paper / cell);
-    const dil = Hm => { const F = blur(Hm, Nx, Nz, r); for (let k = 0; k < F.length; k++) F[k] = Math.max(Hm[k], clamp01(F[k] * 1.5)); return F; };
+    const tol = p.clear ?? 0.15, dg = +p.draftDeg || 0, cav = h => cavity(h, Nx, Nz, cell, p.paper, tol);
+    const rim = (dg ? Math.max(p.depth, 0.5) * Math.tan((dg * Math.PI) / 180) : 0) + p.paper + tol + 1.3, pr = { ...p, rim, inset: rim };
+    const relief = (art, hmm) => { const v = mask(art, pr, Nx, Nz); return draft(profile(v, Nx, Nz, p.profile, cell), v, Nx, Nz, cell, hmm, dg); };
     const mixed = p.relief === 'mixed', gb = grid(W, H, 260);
     let Hm, F, Hs, Fs, MB;
     let maxUp = 0, maxDn = 0;
@@ -679,41 +739,49 @@ export async function createViewer(el) {
       const set = (p.tones || []).map((s, i) => ({ ...s, i })).filter(s => s.m !== 'off' && s.d > 0);
       const N = Nx * Nz, side = m => {
         const ts = set.filter(s => s.m === m), hs = [...new Set(ts.map(s => s.d))].sort((a, b) => a - b);
-        const Hh = new Float32Array(N), Ff = new Float32Array(N); let prev = 0;
-        hs.forEach((hv, j) => {
-          const P = profile(mask(toneArt(p.art, p, ts.filter(s => s.d >= hv).map(s => s.i)), p, Nx, Nz), Nx, Nz, p.profile, cell), D = dil(P), dh = hv - prev + (j ? 0 : p.paper * 0.5);
-          for (let k = 0; k < N; k++) { Hh[k] += P[k] * (hv - prev); Ff[k] += D[k] * dh; }
+        const Hh = new Float32Array(N); let prev = 0;
+        hs.forEach(hv => {
+          const P = relief(toneArt(p.art, p, ts.filter(s => s.d >= hv).map(s => s.i)), hv - prev);
+          for (let k = 0; k < N; k++) Hh[k] += P[k] * (hv - prev);
           prev = hv;
         });
-        return { Hh, Ff, max: prev };
+        return { Hh, Ff: prev > 0 ? cav(Hh) : new Float32Array(N), max: prev };
       };
       const U = side('up'), Dn = side('down');
       Hm = U.Hh; F = U.Ff; Hs = Dn.Hh; Fs = Dn.Ff; maxUp = U.max; maxDn = Dn.max;
       MB = outline(set.length ? mask(toneArt(p.art, p, set.map(s => s.i)), p, gb.Nx, gb.Nz) : new Float32Array(gb.Nx * gb.Nz), gb.Nx, gb.Nz, gb.cell);
     } else {
-      Hm = profile(mask(p.art, p, Nx, Nz), Nx, Nz, p.profile, cell); F = dil(Hm);
+      Hm = relief(p.art, p.depth); for (let k = 0; k < Hm.length; k++) Hm[k] *= p.depth; F = cav(Hm);
       MB = outline(mask(p.art, p, gb.Nx, gb.Nz), gb.Nx, gb.Nz, gb.cell);
+    }
+    { // flared walls / cavity must not run past the rim: fade every height field to 0 at the edge
+      const fade = new Float32Array(Nx * Nz);
+      for (let j = 0; j < Nz; j++) for (let i = 0; i < Nx; i++) {
+        const ux = (i / (Nx - 1)) * 2 - 1, uz = (j / (Nz - 1)) * 2 - 1;
+        fade[j * Nx + i] = ell ? clamp01((1 - Math.sqrt(ux * ux + uz * uz)) * Math.min(W, H) / 2 / 1.0) : clamp01(Math.min((1 - Math.abs(ux)) * W, (1 - Math.abs(uz)) * H) / 2 / 1.0);
+      }
+      for (const A of [Hm, F, Hs, Fs]) if (A) for (let k = 0; k < A.length; k++) A[k] *= fade[k];
     }
     clear(male); clear(female); clear(sleeve); backs.length = 0;
     const bm = back(new Float32Array(MB.length), gb.Nx, gb.Nz, W, H, ell, fm), bf = back(p.backMark === false ? new Float32Array(MB.length) : MB, gb.Nx, gb.Nz, W, H, ell, fm);
     backs.push(bm, bf);
     const deb = p.relief === 'deboss', d2 = p.depth2 || 0.5;
-    SUB = Math.min(BASE - 1, (mixed ? Math.max(maxUp, maxDn) : p.depth) + p.paper * 0.5 + 0.5);
+    SUB = Math.min(BASE - 1, (mixed ? Math.max(maxUp, maxDn) : p.depth) + tol + 0.5);
     let ms, fs;
     if (mixed) {
       const Cm = new Float32Array(Hm.length), Cf = new Float32Array(Hm.length);
       for (let k = 0; k < Hm.length; k++) { Cm[k] = Hm[k] - Fs[k]; Cf[k] = Hs[k] - F[k]; }
       ms = surface(Cm, Nx, Nz, W, H, ell, 0, 1, null, false); fs = surface(Cf, Nx, Nz, W, H, ell, 0, 1, fm, false);
     } else {
-      ms = deb ? surface(F, Nx, Nz, W, H, ell, 0, -(p.depth + p.paper * 0.5), null, false) : surface(Hm, Nx, Nz, W, H, ell, 0, p.depth, null, false);
-      fs = deb ? surface(Hm, Nx, Nz, W, H, ell, 0, p.depth, fm, false) : surface(F, Nx, Nz, W, H, ell, 0, -(p.depth + p.paper * 0.5), fm, false);
+      ms = deb ? surface(F, Nx, Nz, W, H, ell, 0, -1, null, false) : surface(Hm, Nx, Nz, W, H, ell, 0, 1, null, false);
+      fs = deb ? surface(Hm, Nx, Nz, W, H, ell, 0, 1, fm, false) : surface(F, Nx, Nz, W, H, ell, 0, -1, fm, false);
     }
     male.add(new THREE.Mesh(ms, faceMat), wall(W, H, ell), bm);
     const fIn = new THREE.Group(); fIn.rotation.y = -th; female.add(fIn);
     fIn.add(new THREE.Mesh(fs, faceMat), wall(W, H, ell), bf);
     if (hinge) { const mh = new THREE.Group(); mh.rotation.y = th; male.add(mh); buildHinge(alongX ? W : H, alongX ? H : W, mh, female); }
     if (p.mode === 'corner') buildCorner(W, H, p.paper, p.cornerPos); else if (p.mode === 'sleeve') buildSleeve(W, H, ell, p.paper); else if (p.mode === 'magnet') buildMagnet(W, H, p.magD || 5, p.magT || 2, ell); 
-    for (const g of [male, female]) g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+    for (const g of [male, female]) g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = !m.userData.noRecv; } });
     paper.scale.set(W * 1.6, H * 1.3, 1);
     recolor();
   }
@@ -823,7 +891,7 @@ export async function createViewer(el) {
   return {
     update(p) {
       const first = !P; P = p; GAP = 4;
-      const k = [p.art.id, p.shape, p.W, p.H, p.depth, p.profile, p.paper, p.mode, p.relief, p.magD, p.magT, p.hingeSide, p.cornerPos, p.relief === 'mixed' ? JSON.stringify(p.tones || []) : '', p.backMark].join('|');
+      const k = [p.art.id, p.shape, p.W, p.H, p.depth, p.profile, p.paper, p.clear, p.draftDeg, p.mode, p.relief, p.magD, p.magT, p.hingeSide, p.cornerPos, p.relief === 'mixed' ? JSON.stringify(p.tones || []) : '', p.backMark].join('|');
       if (k !== geoKey) {
         geoKey = k; clearTimeout(timer);
         if (first) rebuild(p); else timer = setTimeout(() => rebuild(P), 60);
